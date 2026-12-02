@@ -1,0 +1,31 @@
+<section class="panel marker-panel">
+  <div class="section-heading marker-heading">
+    <div><h3>Marcadores cadastrados</h3><p>Crie e organize etiquetas coloridas para usar nos processos.</p></div>
+    <button class="primary-button" id="new-marker" type="button">＋ Novo marcador</button>
+  </div>
+  <div class="marker-toolbar"><input class="search-control" id="marker-search" type="search" placeholder="Buscar marcador..." aria-label="Buscar marcador"></div>
+  <div id="marker-list" class="marker-list"></div>
+</section>
+
+<section class="panel marker-history-panel">
+  <div class="section-heading marker-heading">
+    <div><h3>Histórico de marcadores</h3><p>Últimas alterações em marcadores e processos deste setor.</p></div>
+  </div>
+  <div class="table-container">
+    <table class="process-table marker-history-table">
+      <thead><tr><th>Data/Hora</th><th>Usuário</th><th>Ação</th><th>Detalhes</th><th>Processo</th></tr></thead>
+      <tbody id="marker-history-body"></tbody>
+    </table>
+  </div>
+</section>
+
+<div class="marker-modal-backdrop" id="marker-modal" hidden>
+  <form class="panel marker-modal" id="marker-form">
+    <div class="section-heading marker-heading"><div><h3 id="marker-modal-title">Novo marcador</h3><p>Configure a etiqueta.</p></div><button type="button" class="text-button" id="marker-close" aria-label="Fechar">×</button></div>
+    <input type="hidden" id="marker-edit-id">
+    <label class="marker-field">Nome<input class="field-control" id="marker-name" maxlength="40" required placeholder="Ex.: Urgente"></label>
+    <label class="marker-field">Cor<input class="field-control marker-color-input" id="marker-color" type="color" value="#e05252"></label>
+    <label class="marker-field">Descrição (opcional)<input class="field-control" id="marker-description" maxlength="100" placeholder="Para que serve este marcador"></label>
+    <div class="form-actions"><button type="button" class="secondary-button" id="marker-cancel">Cancelar</button><button class="primary-button" type="submit">Salvar</button></div>
+  </form>
+</div>

@@ -52,9 +52,10 @@ async def salvar_documento(processo_id, arquivo, user_id, titulo):
         raise
 
 
-async def atualizar_documento(documento_existente, titulo, arquivo, user_id):
+async def atualizar_documento(documento_existente, titulo, arquivo, user_id,
+                              permitir_edicao_terceiros=False):
     titulo = _validar_titulo(titulo)
-    documento_id, _nome_atual, caminho_atual, tipo_atual, _tamanho_atual, _criado_em, _autor, processo_id = documento_existente
+    documento_id, _nome_atual, caminho_atual, tipo_atual, _tamanho_atual, _criado_em, _autor, processo_id = documento_existente[:8]
     caminho_novo = caminho_atual
     conteudo = None
     tipo_novo = tipo_atual
@@ -72,7 +73,8 @@ async def atualizar_documento(documento_existente, titulo, arquivo, user_id):
     try:
         persistir_atualizacao_documento(
             documento_id, processo_id, titulo, str(caminho_novo),
-            tipo_novo, len(conteudo) if conteudo is not None else documento_existente[4], user_id
+            tipo_novo, len(conteudo) if conteudo is not None else documento_existente[4], user_id,
+            permitir_edicao_terceiros=permitir_edicao_terceiros
         )
         persistido = True
         if conteudo is not None and caminho_atual != str(caminho_novo):

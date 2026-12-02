@@ -6,3 +6,15 @@
 .form-field input,.form-field select,.form-field textarea{border:1px solid #e2e7ef;border-radius:8px;padding:11px;background:#fff;outline:none;color:#29364c}
 .form-field textarea{resize:vertical;min-height:95px}.form-field.full{grid-column:1/-1}
 .form-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.access-level-field{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border:0;padding:0;margin:0}
+.access-level-field legend{grid-column:1/-1;padding:0;margin-bottom:2px;color:var(--muted);font-size:calc(11px * var(--fs))}
+.access-level-option{position:relative;display:flex;align-items:flex-start;gap:10px;min-height:74px;padding:13px;border:1px solid var(--line);border-radius:9px;background:var(--surface);color:var(--text);cursor:pointer}
+.access-level-option input{position:absolute;opacity:0;pointer-events:none}
+.access-level-dot{width:17px;height:17px;flex:0 0 17px;margin-top:1px;border:2px solid var(--muted);border-radius:50%}
+.access-level-option input:checked+.access-level-dot{border:5px solid var(--green)}
+.access-level-option:has(input:checked){border-color:var(--green);background:color-mix(in srgb,var(--green) 7%,var(--surface))}
+.access-level-option:has(input:focus-visible){outline:2px solid var(--green);outline-offset:2px}
+.access-level-option strong,.access-level-option small{display:block}
+.access-level-option strong{font-size:calc(12px * var(--fs));margin-bottom:4px}
+.access-level-option small{color:var(--muted);line-height:1.4;font-size:calc(10px * var(--fs))}
+@media(max-width:650px){.access-level-field{grid-template-columns:1fr}}

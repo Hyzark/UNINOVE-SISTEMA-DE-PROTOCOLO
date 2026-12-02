@@ -1,0 +1,35 @@
+.marker-panel{margin-bottom:17px;overflow:hidden;padding:0}
+.marker-heading{padding:20px 22px 16px}
+.marker-toolbar{padding:0 22px 17px}
+.marker-toolbar .search-control{width:min(340px,100%)}
+.marker-list{display:flex;flex-wrap:wrap;gap:10px;padding:0 22px 22px}
+.marker-item{display:flex;align-items:center;gap:9px;border:1px solid var(--line);border-radius:9px;padding:8px 9px;background:var(--surface)}
+.marker-icon-preview{display:inline-flex;width:25px;height:25px;align-items:center;justify-content:center}
+.marker-icon-preview svg{width:26px;height:26px}
+.marker-chip{display:inline-flex;align-items:center;gap:6px;border:1px solid;border-radius:6px;padding:5px 8px;font-size:calc(11px * var(--fs));font-weight:700;white-space:nowrap}
+.marker-actions{display:flex;gap:5px}
+.mini-button{border:0;border-radius:5px;padding:5px 7px;color:var(--muted);background:var(--bg);font-size:13px}
+.mini-button:hover{color:var(--text)}
+.marker-chips{display:flex;flex-wrap:wrap;gap:5px;min-width:100px}
+.marker-empty{color:var(--muted);font-size:calc(11px * var(--fs));padding:4px 0}
+.marker-process-table{white-space:normal}
+.marker-process-table td{vertical-align:middle}
+.marker-history-panel{margin-bottom:17px;overflow:hidden;padding:0}
+.marker-history-table{white-space:normal}
+.marker-history-table td{vertical-align:top}
+.marker-modal-backdrop{position:fixed;inset:0;z-index:20;display:grid;place-items:center;padding:18px;background:#10182780}
+.marker-modal-backdrop[hidden]{display:none}
+.marker-modal{width:min(460px,100%);max-height:min(90vh,760px);overflow:auto;display:grid;gap:14px;padding:22px}
+.marker-modal .section-heading{padding:0;margin:0}
+.marker-modal .text-button{font-size:24px}
+.marker-field{display:flex;flex-direction:column;gap:6px;color:var(--muted);font-size:calc(11px * var(--fs));font-weight:700}
+.marker-color-input{width:100%;min-height:42px;padding:5px}
+.marker-modal .form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+.marker-check-list{display:grid;gap:8px;max-height:45vh;overflow:auto}
+.marker-check{display:flex;align-items:center;gap:9px;padding:9px;border:1px solid var(--line);border-radius:8px}
+.marker-check input{accent-color:var(--blue)}
+.process-marker-cell{min-width:90px}
+.process-marker-icon{display:inline-flex;vertical-align:middle;margin-right:5px;cursor:default}
+.process-marker-icon svg{width:24px;height:24px}
+.process-title-markers{display:inline-flex;gap:5px;vertical-align:middle;margin-left:7px}
+@media(max-width:650px){.marker-heading{align-items:flex-start;gap:12px;padding:17px}.marker-toolbar{padding:0 17px 15px}.marker-list{padding:0 17px 17px}.marker-process-table{min-width:680px}}

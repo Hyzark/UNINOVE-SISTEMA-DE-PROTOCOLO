@@ -1,12 +1,29 @@
 <section class="dashboard-cards" aria-label="Resumo da mesa">
-  <article class="stat-card"><div class="card-top"><span class="card-icon blue">▤</span><span class="card-trend">Mesa atual</span></div><p>Total de processos</p><h2 data-stat="total">0</h2><span class="card-note">Registros no banco</span></article>
+  <article class="stat-card"><div class="card-top"><span class="card-icon blue">▤</span><span class="card-trend" data-stat-scope>Mesa atual</span></div><p>Total de processos</p><h2 data-stat="total">0</h2><span class="card-note">Registros no banco</span></article>
   <article class="stat-card"><div class="card-top"><span class="card-icon green">＋</span><span class="card-trend">Últimos 7 dias</span></div><p>Processos criados</p><h2 data-stat="recentes">0</h2><span class="card-note">Conforme data de criação</span></article>
   <article class="stat-card"><div class="card-top"><span class="card-icon orange">◷</span><span class="card-trend">Acompanhar</span></div><p>Sem atualização há mais de 15 dias</p><h2 data-stat="parados">0</h2><span class="card-note">Conforme última atualização</span></article>
 </section>
 <div class="page-toolbar"><div class="toolbar-filters">
   <input class="search-control" id="process-search" type="search" placeholder="Buscar por número ou assunto..." aria-label="Buscar processo">
-  <select class="field-control" id="status-filter" aria-label="Filtrar por situação"><option value="">Todas as situações</option></select>
+  <div class="status-filter-dropdown">
+    <select class="field-control" id="status-filter" aria-label="Filtrar por status"><option value="">Todos os status</option></select>
+    <span class="status-filter-chevron" aria-hidden="true"></span>
+  </div>
+  <div class="marker-filter-dropdown" id="process-marker-filter">
+    <button class="field-control marker-filter-trigger" id="process-marker-filter-trigger" type="button" aria-haspopup="listbox" aria-expanded="false" aria-controls="process-marker-filter-menu">
+      <span class="marker-filter-selected-icon" id="process-marker-filter-icon" hidden></span>
+      <span class="marker-filter-trigger-label" id="process-marker-filter-label">Todos os marcadores</span>
+      <span class="marker-filter-chevron" aria-hidden="true"></span>
+    </button>
+    <div class="marker-filter-menu" id="process-marker-filter-menu" role="listbox" aria-label="Filtrar por marcador" hidden></div>
+  </div>
+  <div class="process-view-switch" role="group" aria-label="Lista de processos">
+    <button class="secondary-button process-view-button" type="button" data-process-view="mesa" aria-pressed="false" hidden>Processos da mesa <span class="process-view-count" data-process-count="mesa" aria-hidden="true">0</span></button>
+    <button class="secondary-button process-view-button" type="button" data-process-view="disponibilizados" aria-pressed="false">Processos disponibilizados <span class="process-view-count" data-process-count="disponibilizados" aria-hidden="true">…</span></button>
+    <button class="secondary-button process-view-button" type="button" data-process-view="concluidos" aria-pressed="false">Concluídos <span class="process-view-count" data-process-count="concluidos" aria-hidden="true">…</span></button>
+  </div>
 </div></div>
-<section class="panel attention-section"><div class="section-heading"><div><h3>Processos da mesa</h3><p id="process-count"></p></div></div>
-  <div class="table-container"><table class="process-table"><thead><tr><th>Nº do processo</th><th>Assunto</th><th>Última atualização</th><th>Situação</th></tr></thead><tbody id="process-table-body"></tbody></table></div>
+<section class="panel attention-section"><div class="section-heading"><div><h3 id="process-list-title">Processos da mesa</h3><p id="process-count"></p></div><div class="process-bulk-actions"><button class="secondary-button" type="button" data-process-marker-mode="add">Adicionar marcador</button><button class="secondary-button" type="button" data-process-marker-mode="remove">Remover marcador</button></div></div>
+  <div class="process-marker-bulk-panel" id="process-marker-bulk-panel" hidden><label for="process-bulk-marker">Marcador</label><select class="field-control" id="process-bulk-marker"><option value="">Selecione um marcador</option></select><button class="primary-button" type="button" id="process-marker-bulk-apply">Aplicar</button><button class="secondary-button" type="button" id="process-marker-bulk-cancel">Cancelar</button></div>
+  <div class="table-container"><table class="process-table"><thead id="process-table-head"><tr><th class="process-select-cell"><input type="checkbox" id="process-select-all" aria-label="Selecionar todos os processos visíveis"></th><th>Nº do processo</th><th>Assunto</th><th>Última atualização</th><th>Status</th><th>Marcadores</th></tr></thead><tbody id="process-table-body"></tbody></table></div>
 </section>

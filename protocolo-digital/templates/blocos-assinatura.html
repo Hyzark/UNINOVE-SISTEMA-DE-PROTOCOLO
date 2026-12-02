@@ -1,0 +1,15 @@
+<div class="signature-block-page">
+  <section class="panel signature-block-create">
+    <div class="section-heading"><div><h3>Criar Bloco</h3><p>Os blocos pertencem à mesa selecionada.</p></div></div>
+    <form id="signature-block-create-form" class="form-grid">
+      <label class="form-field full">Nome *<input name="nome" maxlength="100" required placeholder="Nome do bloco"></label>
+      <label class="form-field full">Descrição (opcional)<textarea name="descricao" maxlength="500" rows="3" placeholder="Descreva o objetivo do bloco"></textarea></label>
+      <div class="form-actions form-field full"><button type="submit" class="primary-button">Criar Bloco</button></div>
+    </form>
+  </section>
+  <section class="panel signature-block-list-panel">
+    <div class="section-heading"><div><h3>Blocos desta mesa</h3></div></div>
+    <div id="signature-block-list" class="signature-block-list"><div class="empty-state">Carregando blocos...</div></div>
+  </section>
+  <section id="signature-block-detail" class="panel signature-block-detail" hidden></section>
+</div>

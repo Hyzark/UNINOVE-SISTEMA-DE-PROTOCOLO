@@ -6,7 +6,10 @@ const pageTitle = document.getElementById("page-title");
 const pageSubtitle = document.getElementById("page-subtitle");
 const pages = {
   "inicio": { title: "Processos", subtitle: () => `Processos da mesa ${state.mesa?.nome || ""}.`, logic: true },
-  "resultados-busca": { title: "Resultados da busca", subtitle: () => `Resultados para “${state.searchTerm}” em todo o setor.`, logic: true },
+  "marcadores": { title: "Marcadores", subtitle: "Organize e filtre processos com etiquetas visuais.", logic: true },
+  "blocos-assinatura": { title: () => state.user?.perfil === "funcionario" ? "Criar Bloco" : "Acessar Bloco", subtitle: "Organize documentos por mesa para assinatura.", logic: true },
+  "verificar-assinatura": { title: "Verificar Assinatura", subtitle: "Consulte a autenticidade de uma assinatura eletrônica.", logic: true },
+  "resultados-busca": { title: "Resultados da busca", subtitle: () => `Resultados para “${state.searchTerm}” nos processos que você pode visualizar.`, logic: true },
   "processo": { title: "Processo", subtitle: "Detalhes, documentos e histórico.", logic: true },
   "iniciar-processo": { title: "Iniciar Processo", subtitle: "Registre um processo na mesa selecionada.", logic: true },
   "criar-mesa": { title: "Criar mesa", subtitle: () => `Nova mesa para o setor ${state.user?.setor || ""}.`, logic: true },
@@ -18,7 +21,7 @@ const pages = {
 let navigationId = 0;
 
 async function loadTemplate(name) {
-  const response = await fetch(`/protocolo/templates/${name}.html`);
+  const response = await fetch(`/protocolo/templates/${name}.html`, { cache: "no-store" });
   if (!response.ok) throw new Error("Tela indisponível.");
   return response.text();
 }
@@ -32,7 +35,7 @@ export async function abrirPagina(name, params = {}) {
   document.querySelectorAll(".menu-item").forEach(item => item.classList.toggle("active", item.dataset.page === name));
   try {
     const [html, module] = await Promise.all([
-      loadTemplate(name), page.logic ? import(`/protocolo/js/pages/${name}.js`) : null
+      loadTemplate(name), page.logic ? import(`/protocolo/js/pages/${name}.js?v=hide-completed-dashboard-1`) : null
     ]);
     if (id !== navigationId) return;
     pageContent.innerHTML = html;
@@ -44,3 +47,5 @@ export async function abrirPagina(name, params = {}) {
   }
   window.scrollTo({ top: 0, behavior: "smooth" });
 }
+
+

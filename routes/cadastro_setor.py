@@ -21,7 +21,7 @@ def historico_setores(user_id: int = Depends(require_admin)):
 
 class Setor(BaseModel):
     nome: str
-    descricao: str
+    descricao: str = ""
 
 @router.post("/cadastrarsetor")
 def create_cadastro_setor_route(cadastro: Setor, user_id: int = Depends(require_admin)):

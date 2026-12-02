@@ -6,6 +6,7 @@
 .sidebar nav{display:grid;gap:6px}
 .menu-item{display:flex;align-items:center;gap:13px;padding:12px 13px;border-radius:9px;text-decoration:none;color:#b5c8bc;font-size:calc(13px * var(--fs));transition:.2s}
 .menu-item span{width:19px;text-align:center;font-size:calc(18px * var(--fs));line-height:1}
+#signature-block-menu-label{width:auto;flex:1;text-align:left;font-size:inherit;line-height:normal;white-space:nowrap}
 .menu-item:hover{background:#1b4535;color:white}
 .menu-item.active{background:#218c69;color:white;box-shadow:0 5px 15px #0d201a70}
 [data-admin-only][hidden]{display:none}

@@ -13,8 +13,10 @@
 .process-table tr:last-child td{border-bottom:0}
 .process-table td:first-child{font-weight:700;color:#34415a}
 .status-badge{display:inline-flex;align-items:center;padding:6px 9px;border-radius:20px;font-size:calc(10px * var(--fs));font-weight:600}
-.status-pending{background:#fff3df;color:#bb7a19}.status-urgent{background:#ffebeb;color:#cb4e4e}.status-suspended{background:#f0eaff;color:#805fc7}.status-progress{background:#e5f7ef;color:#187c59}.status-done{background:#e3f7ef;color:#218c69}
+.status-pending{background:#fff3df;color:#bb7a19}.status-urgent{background:#ffebeb;color:#cb4e4e}.status-suspended{background:#e5e7eb;color:#4b5563}.status-progress{background:#e5f7ef;color:#187c59}.status-done{background:#e3f7ef;color:#218c69}
 .status-analysis{background:#f0eaff;color:#805fc7}.status-in-progress{background:#e7f0ff;color:#4569c9}.status-waiting{background:#eef0f3;color:#667085}
+.status-awaiting-signature{background:#fff0d6;color:#96600e}.status-signed{background:#e3f7ef;color:#187c59}
+.status-transferred{background:#fff3df;color:#bb7a19}
 .field-control,.search-control{border:1px solid #e3e8f0;background:#fff;color:#657188;border-radius:8px;padding:10px 12px;outline:none;font-size:calc(11px * var(--fs))}
 .search-control{min-width:220px}
 .primary-button{border:0;border-radius:8px;background:#218c69;color:white;padding:11px 15px;font-size:calc(11px * var(--fs));font-weight:700;box-shadow:0 4px 10px #218c6925}
@@ -28,3 +30,4 @@
 .toast.show{opacity:1;transform:translateY(0)}
 .link-button{border:0;background:none;padding:0;color:#218c69;font:inherit;font-weight:700}
 .link-button:hover{text-decoration:underline}
+

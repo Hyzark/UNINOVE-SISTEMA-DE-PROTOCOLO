@@ -11,7 +11,10 @@ from bleach.css_sanitizer import CSSSanitizer
 from xhtml2pdf import pisa
 from PIL import Image
 
-from repositories.processos_repository import salvar_documento_editorial as persistir_documento_editorial
+from repositories.processos_repository import (
+    obter_documento_editorial as buscar_documento_editorial,
+    salvar_documento_editorial as persistir_documento_editorial,
+)
 
 
 PASTA_PDFS = Path(__file__).resolve().parent.parent / "uploads" / "documentos_editoriais"
@@ -23,7 +26,8 @@ TAGS_PERMITIDAS = {
 }
 css_sanitizer = CSSSanitizer(allowed_css_properties={
     "text-align", "color", "background-color", "font-size", "font-weight",
-    "font-style", "text-decoration"
+    "font-style", "text-decoration", "margin-top", "margin-bottom",
+    "padding-top", "padding-bottom"
 })
 
 
@@ -95,10 +99,26 @@ def _preparar_imagens_para_pdf(conteudo):
     return preparado
 
 
-def salvar_documento_editorial(processo_id, documento_id, nome, conteudo, user_id):
+def salvar_documento_editorial(processo_id, documento_id, nome, conteudo, margem_horizontal,
+                               margem_vertical, tipo_documento, user_id,
+                               registrar_historico=True, permitir_edicao_terceiros=False):
     nome = nome.strip()
     if not nome or len(nome) > 200:
         raise ErroDocumentoEditorial("Informe um título de até 200 caracteres.")
+    tipos_documento = {"Arquivo", "Despacho", "Termo de encerramento"}
+    if tipo_documento not in tipos_documento:
+        raise ErroDocumentoEditorial("Selecione um tipo de documento válido.")
+    tipo_por_nome_reservado = {
+        "despacho": "Despacho",
+        "termo de encerramento": "Termo de encerramento"
+    }
+    tipo_reservado = tipo_por_nome_reservado.get(nome.casefold())
+    if tipo_reservado and tipo_documento != tipo_reservado:
+        raise ErroDocumentoEditorial(
+            f'"{nome}" é um tipo de documento. Selecione o tipo {tipo_reservado} para usar esse nome.'
+        )
+    margem_horizontal = max(0, min(5, float(margem_horizontal or 0)))
+    margem_vertical = max(0, min(5, float(margem_vertical or 0)))
     imagens_recebidas = len(re.findall(r"<img\b", conteudo, flags=re.I))
     conteudo = _sanitizar_html(conteudo)
     imagens_validas = len(re.findall(r'<img\b[^>]*\bsrc="data:image/(?:png|jpeg|gif|webp);base64,', conteudo, flags=re.I))
@@ -111,11 +131,11 @@ def salvar_documento_editorial(processo_id, documento_id, nome, conteudo, user_i
     conteudo_pdf = _preparar_imagens_para_pdf(conteudo)
     fonte = (
         "<!doctype html><html><head><meta charset='utf-8'><style>"
-        "@page { size: A4; margin: 2cm; } body { font-family: Helvetica, sans-serif; "
-        "font-size: 11pt; line-height: 1.45; color: #172b3a; } h1 { color: #245f73; } "
+        "@page { size: A4; margin: 0cm; } body { font-family: Helvetica, sans-serif; "
+        "font-size: 11pt; line-height: 1.45; color: #000000; margin: 0; } "
         "img { max-width: 100%; height: auto; } blockquote { border-left: 3px solid #31859b; "
-        "padding-left: 12px; color: #52666d; } </style></head><body>"
-        f"<h1>{html.escape(nome)}</h1>{conteudo_pdf}</body></html>"
+        "padding-left: 12px; } </style></head><body>"
+        f"<div style='padding: {margem_vertical}cm {margem_horizontal}cm'>{conteudo_pdf}</div></body></html>"
     )
     pdf = io.BytesIO()
     try:
@@ -141,7 +161,8 @@ def salvar_documento_editorial(processo_id, documento_id, nome, conteudo, user_i
     try:
         editorial_id, pdf_id, caminho_antigo = persistir_documento_editorial(
             user_id, processo_id, documento_id, nome, conteudo,
-            str(caminho_pdf), len(bytes_pdf)
+            margem_horizontal, margem_vertical, tipo_documento,
+            str(caminho_pdf), len(bytes_pdf), registrar_historico, permitir_edicao_terceiros
         )
         if caminho_antigo and Path(caminho_antigo) != caminho_pdf:
             try:
@@ -155,3 +176,30 @@ def salvar_documento_editorial(processo_id, documento_id, nome, conteudo, user_i
     except Exception:
         caminho_pdf.unlink(missing_ok=True)
         raise
+
+
+def assinar_documento_editorial(user_id, documento_id, nome_assinante,
+                                data_assinatura, hora_assinatura, codigo_verificacao,
+                                mesa_id=None):
+    documento = buscar_documento_editorial(user_id, documento_id, mesa_id)
+    if documento is None:
+        raise ErroDocumentoEditorial("Documento não encontrado no seu setor.")
+    frase_assinatura = "Documento assinado eletronicamente por"
+    if frase_assinatura in documento[3] and codigo_verificacao in documento[3]:
+        return {"id": documento[0], "nome": documento[2], "assinatura_existente": True}
+    if frase_assinatura in documento[3]:
+        raise ErroDocumentoEditorial("Este documento já contém uma assinatura eletrônica.")
+    assinatura = (
+        "<hr><p style='text-align:center;font-size:9pt;margin-top:10pt;margin-bottom:10pt;"
+        "padding-top:6pt;padding-bottom:6pt'>"
+        "Documento assinado eletronicamente por "
+        f"<strong>{html.escape(nome_assinante)}</strong>, em {html.escape(data_assinatura)}, "
+        f"às {html.escape(hora_assinatura)}, conforme horário de Brasília | "
+        "A autenticidade dessa assinatura pode ser conferida através deste código: "
+        f"{html.escape(codigo_verificacao)}"
+        "</p><hr>"
+    )
+    return salvar_documento_editorial(
+        documento[1], documento[0], documento[2], documento[3] + assinatura,
+        documento[4], documento[5], documento[6], user_id, registrar_historico=False
+    )

@@ -42,12 +42,16 @@
 [data-theme="dark"] .red{background:#3d2023;color:#ff8b8b}
 [data-theme="dark"] .status-pending{background:#3d2f1a;color:#f0b25c}
 [data-theme="dark"] .status-urgent{background:#3d2023;color:#ff8b8b}
-[data-theme="dark"] .status-suspended{background:#2c2347;color:#b79cf5}
+[data-theme="dark"] .status-suspended{background:#4b5563;color:#f3f4f6}
+[data-theme="dark"] .conclusion-warning{background:#3d2f1a;border-color:#755b2c;color:#f0d28f}
 [data-theme="dark"] .status-progress{background:#143b2c;color:#69d6a8}
 [data-theme="dark"] .status-done{background:#17382f;color:#5fd1a3}
 [data-theme="dark"] .status-analysis{background:#302543;color:#c6a9ff}
 [data-theme="dark"] .status-in-progress{background:#1c2e43;color:#9bc6ff}
 [data-theme="dark"] .status-waiting{background:#292c30;color:#c3c8cf}
+[data-theme="dark"] .status-awaiting-signature{background:#3d2f1a;color:#f0b25c}
+[data-theme="dark"] .status-signed{background:#17382f;color:#5fd1a3}
+[data-theme="dark"] .status-transferred{background:#3d2f1a;color:#f0b25c}
 [data-theme="dark"] .toast{background:#171917}
 [data-theme="dark"] .link-button{color:#5fd1a3}
 [data-theme="dark"] .process-actions{background:#111;border-color:#292929}
@@ -62,6 +66,8 @@
 [data-theme="dark"] .document-frame{background:#000}
 [data-theme="dark"] .preview-table{background:#111}
 [data-theme="dark"] .preview-table th{background:#171917}
-[data-theme="dark"] .upload-panel input,[data-theme="dark"] .editor-canvas{background:#050505;color:#e8eee9}
+[data-theme="dark"] .upload-panel input{background:#050505;color:#e8eee9}
+[data-theme="dark"] .editor-page,[data-theme="dark"] .editor-page .editor-canvas{background:#fff;color:#000}
 [data-theme="dark"] .editor-toolbar button{background:#111;color:#e0e7e1}
 [data-theme="dark"] .doc-icon.email{background:#34896b}
+

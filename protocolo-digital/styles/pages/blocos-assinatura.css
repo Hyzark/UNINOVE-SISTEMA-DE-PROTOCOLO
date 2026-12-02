@@ -1,0 +1,47 @@
+.signature-block-page { display: grid; gap: 28px; }
+.signature-block-create .form-grid { margin-top: 18px; }
+.signature-block-list { display: grid; gap: 12px; }
+.signature-block-card { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 18px; border: 1px solid var(--line, #e8ecf3); border-radius: 12px; background: var(--surface, #fff); }
+.signature-block-card h4, .signature-block-detail-head h3 { margin: 0 0 6px; }
+.signature-block-card p, .signature-block-detail-head p { margin: 0 0 10px; color: var(--muted, #7d8799); }
+.signature-block-manager, .signature-block-count { display: block; color: var(--muted, #7d8799); font-size: 13px; margin-top: 5px; }
+.signature-block-detail-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.signature-block-warning { padding: 12px 14px; border: 1px solid #d09c3c; border-radius: 8px; color: #8b5a08; background: color-mix(in srgb, #d09c3c 10%, transparent); margin: 0 0 6px; }
+.signature-block-manager-detail { margin: 0 0 4px; }
+.signature-block-tools { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 18px; padding: 8px 0 18px; }
+.signature-block-bulk-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.signature-block-action-button:hover { background: var(--green); border-color: var(--green); color: #fff; }
+.signature-block-remove-button:hover { background: #c43c3c; border-color: #c43c3c; color: #fff; }
+.signature-block-marker-filter { display: grid; gap: 6px; color: var(--muted, #7d8799); font-size: 13px; }
+.signature-block-marker-filter select { min-height: 38px; padding: 8px 10px; border: 1px solid var(--line, #e8ecf3); border-radius: 7px; color: var(--text, #172033); background: var(--surface, #fff); }
+.signature-block-row-markers { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.signature-block-marker-chip { display: inline-flex; align-items: center; gap: 5px; padding: 4px 8px; border: 1px solid color-mix(in srgb, var(--marker-color, #888) 50%, transparent); border-radius: 999px; background: color-mix(in srgb, var(--marker-color, #888) 15%, transparent); color: inherit; font-size: 12px; white-space: nowrap; }
+.signature-block-no-markers { color: var(--muted, #7d8799); }
+.signature-block-document-name { display: block; margin-top: 3px; color: var(--muted, #7d8799); font-size: 12px; }
+.signature-block-marker-editor { margin-top: 8px; }
+.signature-block-marker-editor summary { color: var(--muted, #7d8799); font-size: 12px; cursor: pointer; }
+.signature-block-marker-checks { display: flex; flex-wrap: wrap; gap: 8px; padding: 8px 0; }
+.signature-block-marker-checks label { display: inline-flex; align-items: center; gap: 5px; }
+.signature-block-table th, .signature-block-table td { vertical-align: top; }
+.signature-block-table .status-badge { white-space: nowrap; }
+.signature-block-table .signature-block-select-cell { width: 44px; min-width: 44px; text-align: center; padding-left: 10px; padding-right: 10px; }
+.signature-block-select-cell input { width: 16px; height: 16px; accent-color: var(--green); cursor: pointer; }
+.signature-block-bulk-panel { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 0 0 18px; padding: 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.signature-block-bulk-panel[hidden] { display: none; }
+.signature-block-bulk-panel p { flex-basis: 100%; margin: 0; color: var(--muted); }
+.signature-block-bulk-panel label { color: var(--muted); font-size: 13px; }
+.signature-block-bulk-panel select { min-width: 200px; min-height: 38px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; color: var(--text); background: var(--surface); }
+.signature-block-marker-screen-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-bottom: 20px; border-bottom: 1px solid var(--line); }
+.signature-block-marker-screen-head h3 { margin: 0 0 7px; }
+.signature-block-marker-screen-head p { margin: 0; color: var(--muted); }
+.signature-block-marker-form { max-width: 660px; margin-top: 22px; }
+.signature-block-color-input { width: min(220px, 100%); min-height: 44px; padding: 5px; }
+@media (max-width: 720px) {
+  .signature-block-card, .signature-block-detail-head, .signature-block-marker-screen-head { align-items: stretch; flex-direction: column; }
+  .signature-block-card .secondary-button { width: 100%; }
+  .signature-block-tools { align-items: stretch; flex-direction: column; }
+  .signature-block-bulk-actions > button { flex: 1 1 auto; }
+  .signature-block-bulk-panel { align-items: stretch; flex-direction: column; }
+}
+.signature-block-table-link{color:inherit;text-decoration:none;border-bottom:1px solid transparent;cursor:pointer}
+.signature-block-table-link:hover{color:var(--accent,#218c69);border-bottom-color:currentColor}

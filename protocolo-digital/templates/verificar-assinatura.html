@@ -1,0 +1,13 @@
+<section class="panel signature-verification-panel">
+  <div class="section-heading">
+    <div><h3>Verificar assinatura</h3><p>Informe o código de 14 dígitos impresso no documento.</p></div>
+  </div>
+  <form id="signature-verification-form" class="signature-verification-form">
+    <label class="form-field" for="signature-verification-code">Informe o código da assinatura
+      <input class="field-control" id="signature-verification-code" name="codigo" type="text" inputmode="numeric" autocomplete="off" maxlength="14" minlength="14" pattern="[0-9]{14}" placeholder="Ex.: 12345678901234" required>
+    </label>
+    <div class="form-actions"><button class="primary-button" type="submit">Verificar assinatura</button></div>
+  </form>
+  <div id="signature-verification-error" class="signature-verification-error" role="alert" hidden></div>
+  <section id="signature-verification-result" class="signature-verification-result" aria-live="polite" hidden></section>
+</section>

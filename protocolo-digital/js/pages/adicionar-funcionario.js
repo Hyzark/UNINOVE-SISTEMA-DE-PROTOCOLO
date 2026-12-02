@@ -5,7 +5,6 @@ export async function init(root, ctx) {
   const form = root.querySelector("#employee-form");
   const sectorSelect = form.elements.setor_id;
   bindAdminHistory(root.querySelector("#consult-employee-history"), root.querySelector("#employee-history"), "/usuarios/historico", "Nenhum funcionário ou gerente foi cadastrado pelo sistema ainda.");
-  root.querySelector("#cancel-employee").addEventListener("click", () => ctx.navigate("inicio"));
   try {
     const sectors = await api("/setores", { cache: "no-store" });
     sectorSelect.replaceChildren(new Option("Selecione o setor", ""));

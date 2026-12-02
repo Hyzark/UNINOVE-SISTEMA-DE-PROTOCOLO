@@ -1,0 +1,20 @@
+.signature-verification-panel { display: grid; gap: 20px; }
+.signature-verification-panel .section-heading { padding: 0; }
+.signature-verification-form { display: grid; grid-template-columns: minmax(240px, 480px) auto; align-items: end; gap: 14px; }
+.signature-verification-form .form-field { display: grid; gap: 7px; color: var(--muted); font-size: calc(12px * var(--fs)); font-weight: 700; }
+.signature-verification-form .field-control { width: 100%; min-height: 44px; font-variant-numeric: tabular-nums; letter-spacing: .08em; }
+.signature-verification-form .form-actions { justify-content: flex-start; }
+.signature-verification-error { padding: 12px 14px; border: 1px solid #dc5555; border-radius: 8px; background: #dc555515; color: #c43c3c; }
+.signature-verification-error[hidden], .signature-verification-result[hidden] { display: none; }
+.signature-verification-result { padding: 20px; border: 1px solid var(--green); border-radius: 10px; background: color-mix(in srgb, var(--green) 8%, var(--surface)); }
+.signature-verification-result-heading { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; color: var(--green); }
+.signature-verification-result-heading span { display: grid; width: 30px; height: 30px; place-items: center; border-radius: 50%; background: color-mix(in srgb, var(--green) 16%, transparent); font-weight: 800; }
+.signature-verification-result-heading h3 { margin: 0; color: var(--text); }
+.signature-verification-details { display: grid; grid-template-columns: minmax(150px, 220px) 1fr; gap: 10px 16px; margin: 0; }
+.signature-verification-details dt { color: var(--muted); }
+.signature-verification-details dd { margin: 0; color: var(--text); font-weight: 600; }
+@media (max-width: 620px) {
+  .signature-verification-form { grid-template-columns: 1fr; }
+  .signature-verification-details { grid-template-columns: 1fr; gap: 5px; }
+  .signature-verification-details dd { margin-bottom: 8px; }
+}

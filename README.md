@@ -1,6 +1,5 @@
 # Gerenciamento de Processos
 
-Aplicação web para cadastro e acompanhamento de processos, construída com FastAPI e SQLite. A interface autenticada é servida em <code>/sistema</code> e suas telas, scripts e estilos ficam em <code>protocolo-digital/</code>.
 
 ## Telas e funcionalidades
 
@@ -14,11 +13,14 @@ Aplicação web para cadastro e acompanhamento de processos, construída com Fas
 ### Processos
 
 - **Processos:** mostra indicadores calculados com as datas do banco, os processos da mesa selecionada e filtros por assunto, número e situação. Clicar em “Processos” atualiza os dados da mesa no servidor.
-- A busca do cabeçalho consulta processos por número ou assunto em todo o setor; a lista principal continua limitada à mesa escolhida.
+- A lista principal contém somente processos cuja mesa atual é a mesa selecionada. A busca do cabeçalho pode encontrar processos de outras mesas ou setores que estejam visíveis ao usuário.
+- Cada processo tem nível de acesso público, restrito ao setor de criação ou privado à mesa atual. O responsável pela mesa do processo também pode conceder ou revogar acesso exclusivo de edição a usuários ativos de qualquer setor. Esses processos podem ser encontrados pela busca, mas não passam a integrar a lista da mesa do usuário convidado.
+- Quem recebe acesso exclusivo pode consultar e editar o processo, exceto gerenciar acessos exclusivos, marcadores do processo e privacidade. Os blocos de assinatura usados no processo pertencem à mesa atual do processo.
 - **Iniciar Processo:** cria processos com assunto e descrição. O número é gerado no formato <code>PROC-000001</code>.
+- **Marcadores:** cria, edita e exclui etiquetas coloridas; aplica múltiplas etiquetas aos processos do setor, filtra a lista e registra as alterações no histórico.
 - O seletor de mesa permite trocar de mesa e escolher “+ Criar mesa”. As mesas pertencem ao setor associado à conta.
 - A tela de um processo mostra dados, documentos, status e andamento. O status pode ser alterado entre **Em análise** (roxo), **Em andamento** (azul) e **Aguardando solicitação** (cinza), com registro no histórico.
-- Funcionários, gerentes e administradores acessam somente os processos do setor associado à conta.
+- Funcionários, gerentes e administradores acessam processos conforme o nível de visibilidade, o setor associado e eventuais permissões exclusivas concedidas.
 
 ### Documentos e anexos
 
@@ -78,8 +80,12 @@ Execute os comandos a partir da pasta raiz do projeto.
 | <code>POST /login</code>, <code>GET /sessao</code>, <code>POST /logout</code> | Autenticação e sessão |
 | <code>GET /minhas-mesas</code>, <code>POST /mesa-atual</code>, <code>POST /cadastrarMesa</code> | Listar, selecionar e criar mesas |
 | <code>GET /mesas/{mesa_id}/processos</code>, <code>POST /processos</code> | Listar processos da mesa e criar processo |
-| <code>GET /processos/busca?termo=...</code>, <code>GET /processos/{processo_id}</code> | Buscar no setor e consultar processo |
+| <code>GET /processos/busca?termo=...</code>, <code>GET /processos/{processo_id}</code> | Buscar processos visíveis e consultar processo |
 | <code>PATCH /processos/{processo_id}/situacao</code> | Alterar status do processo |
+| <code>PATCH /processos/{processo_id}/nivel-acesso</code>, <code>GET, POST /processos/{processo_id}/acesso-exclusivo</code>, <code>DELETE /processos/{processo_id}/acesso-exclusivo/{usuario_id}</code> | Alterar privacidade e gerenciar acessos exclusivos |
+| <code>GET /processos/{processo_id}/acesso-exclusivo/usuarios?campo=nome&amp;termo=...</code> | Pesquisar usuários ativos de todos os setores por nome ou e-mail |
+| <code>GET, POST /marcadores</code>, <code>PUT, DELETE /marcadores/{marcador_id}</code> | Gerenciar etiquetas dos processos |
+| <code>GET /marcadores/processos</code>, <code>GET /marcadores/historico</code>, <code>PUT /processos/{processo_id}/marcadores</code> | Listar processos, consultar histórico e aplicar marcadores |
 | <code>POST /processos/{processo_id}/documentos</code>, <code>GET /documentos/{documento_id}/preview</code>, <code>GET /documentos/{documento_id}/download</code>, <code>PUT /documentos/{documento_id}</code> | Anexar, pré-visualizar, baixar e editar anexos |
 | <code>POST /processos/{processo_id}/documentos-editoriais</code>, <code>GET /documentos-editoriais/{documento_id}</code>, <code>PUT /documentos-editoriais/{documento_id}</code> | Criar, consultar e atualizar documentos editáveis e seus PDFs |
 | <code>GET /setores</code>, <code>POST /cadastrarsetor</code>, <code>GET /setores/historico</code> | Listar, criar e auditar setores |
@@ -89,7 +95,7 @@ Execute os comandos a partir da pasta raiz do projeto.
 
 - Tramitação de processos entre mesas ou setores.
 - Comentários e anotações públicas ou privadas.
-- Marcadores, sobrestamento, disponibilidade por setor e processos relacionados.
+- Sobrestamento, disponibilidade por setor e processos relacionados.
 - Solicitações de alteração/exclusão, assinaturas e fluxos de aprovação.
 - PDF consolidado do processo e recursos de inteligência artificial.
 

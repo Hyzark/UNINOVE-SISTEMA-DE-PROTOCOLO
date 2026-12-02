@@ -1,10 +1,10 @@
 import { state } from "../state.js";
 import { escapeHtml, formatDate } from "../api.js";
-import { statusClass } from "../ui.js";
+import { statusClass } from "../ui.js?v=process-transferred-1";
 
 export function init(root) {
   const results = state.searchResults || [];
-  root.querySelector("#search-result-count").textContent = `${results.length} ${results.length === 1 ? "processo encontrado" : "processos encontrados"} no setor.`;
+  root.querySelector("#search-result-count").textContent = `${results.length} ${results.length === 1 ? "processo encontrado" : "processos encontrados"} que você pode visualizar.`;
   root.querySelector("#search-result-body").innerHTML = results.map(process => `
     <tr>
       <td><button type="button" class="link-button" data-open-process="${Number(process.id)}">${escapeHtml(process.numero)}</button></td>

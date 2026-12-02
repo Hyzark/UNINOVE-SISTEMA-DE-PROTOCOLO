@@ -53,8 +53,10 @@ cursor.execute("""
         numero               TEXT    NOT NULL UNIQUE,
         assunto              TEXT    NOT NULL,
         descricao            TEXT,
-        situacao             TEXT    NOT NULL DEFAULT 'Em análise',
+        situacao             TEXT    NOT NULL DEFAULT 'Em andamento',
+        nivel_acesso         TEXT    NOT NULL DEFAULT 'restrito',
         setor_responsavel_id INTEGER NOT NULL,
+        setor_criacao_id      INTEGER,
         responsavel_id       INTEGER,
         mesa_atual_id        INTEGER,
         criado_por_id        INTEGER NOT NULL,
@@ -66,6 +68,24 @@ cursor.execute("""
         FOREIGN KEY (criado_por_id)        REFERENCES usuarios(id)
     )
 """)
+
+cursor.execute("""
+    CREATE TABLE IF NOT EXISTS processos_acessos_exclusivos (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        processo_id INTEGER NOT NULL,
+        usuario_id INTEGER NOT NULL,
+        concedido_por_id INTEGER NOT NULL,
+        criado_em TEXT NOT NULL DEFAULT (datetime('now')),
+        UNIQUE(processo_id, usuario_id),
+        FOREIGN KEY (processo_id) REFERENCES processos(id),
+        FOREIGN KEY (usuario_id) REFERENCES usuarios(id),
+        FOREIGN KEY (concedido_por_id) REFERENCES usuarios(id)
+    )
+""")
+cursor.execute(
+    "CREATE INDEX IF NOT EXISTS ix_acessos_exclusivos_usuario "
+    "ON processos_acessos_exclusivos(usuario_id, processo_id)"
+)
 
 # Tabela: documentos
 cursor.execute("""
@@ -131,8 +151,11 @@ cursor.execute("""
 cursor.execute("""
     CREATE TABLE IF NOT EXISTS marcadores (
         id   INTEGER PRIMARY KEY AUTOINCREMENT,
-        nome TEXT    NOT NULL UNIQUE,
-        cor  TEXT    NOT NULL DEFAULT '#888888'
+        mesa_id INTEGER NOT NULL,
+        nome TEXT    NOT NULL,
+        cor  TEXT    NOT NULL DEFAULT '#888888',
+        UNIQUE (mesa_id, nome),
+        FOREIGN KEY (mesa_id) REFERENCES mesas(id)
     )
 """)
 

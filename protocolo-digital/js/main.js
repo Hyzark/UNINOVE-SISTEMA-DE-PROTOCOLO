@@ -1,7 +1,7 @@
 import { api } from "./api.js";
 import { settings, applySettings } from "./settings.js";
 import { showToast } from "./api.js";
-import { abrirPagina } from "./router.js";
+import { abrirPagina } from "./router.js?v=hide-completed-dashboard-1";
 import { loadProcesses, selectMesa } from "./processes.js";
 import { state, CREATE_MESA_VALUE, refreshMesaSelect } from "./state.js";
 
@@ -63,6 +63,9 @@ async function start() {
   try {
     state.user = await api("/sessao");
     document.querySelectorAll("[data-admin-only]").forEach(item => { item.hidden = state.user.perfil !== "admin"; });
+    const signatureBlockMenu = document.getElementById("signature-block-menu");
+    signatureBlockMenu.hidden = false;
+    document.getElementById("signature-block-menu-label").textContent = "Bloco de Assinatura";
     document.getElementById("user-name").textContent = state.user.nome;
     document.getElementById("user-sector").textContent = state.user.setor || "Setor não informado";
     document.getElementById("user-avatar").textContent = (state.user.nome || "?").trim().slice(0, 1).toLocaleUpperCase("pt-BR");
@@ -89,3 +92,5 @@ async function start() {
 }
 
 start();
+
+

@@ -4,7 +4,6 @@ import { bindAdminHistory } from "../admin-history.js";
 export function init(root, ctx) {
   const form = root.querySelector("#sector-form");
   bindAdminHistory(root.querySelector("#consult-sector-history"), root.querySelector("#sector-history"), "/setores/historico", "Nenhum setor foi cadastrado pelo sistema ainda.");
-  root.querySelector("#cancel-sector").addEventListener("click", () => ctx.navigate("inicio"));
   form.elements.nome.focus();
   form.addEventListener("submit", async event => {
     event.preventDefault();

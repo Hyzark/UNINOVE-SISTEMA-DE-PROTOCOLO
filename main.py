@@ -1,3 +1,5 @@
+import asyncio
+import logging
 from fastapi import FastAPI
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, RedirectResponse
@@ -10,8 +12,41 @@ from routes.login import router as login_router
 from routes.cadastro_mesa import router as cadastro_mesa_router
 from routes.cadastro_setor import router as cadastro_setor_router
 from routes.processos import router as processos_router
+from routes.marcadores import router as marcadores_router
+from routes.blocos_assinatura import router as blocos_assinatura_router
+from repositories.processos_repository import expirar_sobrestamentos_vencidos
 app = FastAPI()
 BASE_DIR = Path(__file__).resolve().parent
+logger = logging.getLogger(__name__)
+
+
+async def _monitorar_sobrestamentos():
+    while True:
+        try:
+            await asyncio.to_thread(expirar_sobrestamentos_vencidos)
+        except asyncio.CancelledError:
+            raise
+        except Exception:
+            logger.exception("Falha ao encerrar sobrestamentos vencidos.")
+        await asyncio.sleep(15)
+
+
+@app.on_event("startup")
+async def iniciar_monitoramento_sobrestamentos():
+    app.state.sobrestamento_task = asyncio.create_task(_monitorar_sobrestamentos())
+
+
+@app.on_event("shutdown")
+async def parar_monitoramento_sobrestamentos():
+    task = getattr(app.state, "sobrestamento_task", None)
+    if task is not None:
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            pass
+
+
 app.mount("/protocolo", StaticFiles(directory=BASE_DIR / "protocolo-digital"), name="protocolo")
 
 @app.get("/", include_in_schema=False)
@@ -41,5 +76,7 @@ app.include_router(cadastro_setor_router)
 
 app.include_router(processos_router)
 
+app.include_router(marcadores_router)
 
+app.include_router(blocos_assinatura_router)
 

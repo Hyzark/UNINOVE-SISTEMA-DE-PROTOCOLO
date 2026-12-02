@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Gerenciamento de Processos</title>
-  <link rel="stylesheet" href="/protocolo/styles/main.css">
+  <link rel="stylesheet" href="/protocolo/styles/main.css?v=completion-feature-1">
   <script>try{var s=JSON.parse(localStorage.getItem("pd-settings"));if(s&&s.theme)document.documentElement.dataset.theme=s.theme}catch(e){}</script>
 </head>
 <body>
@@ -15,6 +15,9 @@
       </div>
       <nav aria-label="Menu principal">
         <a href="#" class="menu-item" data-page="inicio"><span>▤</span> Processos</a>
+        <a href="#" class="menu-item" data-page="marcadores"><span>◆</span> Marcadores</a>
+        <a href="#" class="menu-item" data-page="blocos-assinatura" id="signature-block-menu" hidden><span>▤</span><span id="signature-block-menu-label">Bloco de Assinatura</span></a>
+        <a href="#" class="menu-item" data-page="verificar-assinatura"><span>✓</span> Verificar Assinatura</a>
         <a href="#" class="menu-item" data-page="iniciar-processo"><span>＋</span> Iniciar Processo</a>
         <a href="#" class="menu-item" data-page="criar-setor" data-admin-only hidden><span>＋</span> Criar setor</a>
         <a href="#" class="menu-item" data-page="adicionar-funcionario" data-admin-only hidden><span>＋</span> Adicionar funcionário</a>
@@ -55,6 +58,8 @@
       document.getElementById("loading-state").innerHTML = "Abra o sistema por um servidor local (veja o README.md).<br>Exemplo: <strong>python -m http.server 8000</strong> e acesse http://localhost:8000";
     });
   </script>
-  <script type="module" src="/protocolo/js/main.js"></script>
+  <script type="module" src="/protocolo/js/main.js?v=hide-completed-dashboard-1"></script>
 </body>
 </html>
+
+
