@@ -2,3 +2,11 @@
 .profile-head{display:flex;align-items:center;gap:16px;margin-bottom:18px}
 .avatar.large{height:64px;width:64px;font-size:calc(24px * var(--fs))}
 .profile-head h3{margin:0 0 5px}.profile-head p{margin:0;color:var(--muted);font-size:calc(12px * var(--fs))}
+.password-change-panel{margin-top:18px}
+.password-change-panel .section-heading{padding:0 0 18px}
+.password-reminder-backdrop{position:fixed;inset:0;z-index:30;display:grid;place-items:center;padding:18px;background:#10182780}
+.password-reminder-backdrop[hidden]{display:none}
+.password-reminder{width:min(480px,100%);display:grid;gap:12px;padding:24px}
+.password-reminder h2{font:800 calc(20px * var(--fs)) Manrope,sans-serif;margin:0}
+.password-reminder p{color:var(--muted);font-size:calc(12px * var(--fs));line-height:1.6;margin:0}
+.password-reminder .form-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}

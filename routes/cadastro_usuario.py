@@ -6,6 +6,7 @@ from repositories.auditoria_repository import listar_historico_cadastros
 from services.security.auth_services import require_admin
 from services.cadastro_usuario_services import EmailJaExisteException
 from services.security.password import hash_password
+from services.security.password import validar_politica_senha
 
 router = APIRouter()
 
@@ -32,6 +33,11 @@ class Funcionario(BaseModel):
         if not value.endswith("@empresa.sp.gov.br") or value.count("@") != 1:
             raise ValueError("Use um e-mail @empresa.sp.gov.br.")
         return value
+
+    @field_validator("senha")
+    @classmethod
+    def validar_senha(cls, value):
+        return validar_politica_senha(value)
 
 
 @router.get("/usuarios/historico")

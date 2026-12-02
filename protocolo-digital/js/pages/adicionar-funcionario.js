@@ -1,4 +1,4 @@
-import { api, jsonOptions, showToast } from "../api.js";
+import { api, jsonOptions, showToast } from "../api.js?v=password-policy-1";
 import { bindAdminHistory } from "../admin-history.js";
 
 export async function init(root, ctx) {

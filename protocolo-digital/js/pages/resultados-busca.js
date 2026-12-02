@@ -1,6 +1,6 @@
 import { state } from "../state.js";
 import { escapeHtml, formatDate } from "../api.js";
-import { statusClass } from "../ui.js?v=process-transferred-1";
+import { statusClass } from "../ui.js?v=process-status-centralized-1";
 
 export function init(root) {
   const results = state.searchResults || [];

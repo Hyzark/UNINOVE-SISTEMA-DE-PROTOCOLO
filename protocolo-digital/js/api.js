@@ -4,7 +4,10 @@ export async function api(path, options = {}) {
   const body = type.includes("application/json") ? await response.json() : await response.text();
   if (!response.ok) {
     if (response.status === 401) window.location.assign("/");
-    throw new Error(typeof body?.detail === "string" ? body.detail : "Não foi possível concluir a solicitação.");
+    const detail = Array.isArray(body?.detail)
+      ? body.detail.map(item => item.msg).filter(Boolean).join(" ")
+      : body?.detail;
+    throw new Error(typeof detail === "string" ? detail : "Não foi possível concluir a solicitação.");
   }
   return body;
 }

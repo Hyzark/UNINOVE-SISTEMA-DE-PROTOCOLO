@@ -1,15 +1,16 @@
 import { escapeHtml, formatDate } from "./api.js";
+import { PROCESS_STATUS } from "./process-status.js";
 
 export function statusClass(value = "") {
   const status = value.toLocaleLowerCase("pt-BR");
-  if (status.includes("aguardando assinatura")) return "status-awaiting-signature";
-  if (status === "assinado") return "status-signed";
-  if (status.includes("em análise") || status.includes("em analise")) return "status-analysis";
-  if (status.includes("aguardando solicitação") || status.includes("aguardando solicitacao")) return "status-waiting";
-  if (status.includes("em andamento")) return "status-in-progress";
-  if (status.includes("tramitado")) return "status-transferred";
-  if (status.includes("conclu")) return "status-done";
-  if (status.includes("sobrest")) return "status-suspended";
+  if (status.includes(PROCESS_STATUS.AWAITING_SIGNATURE.toLocaleLowerCase("pt-BR"))) return "status-awaiting-signature";
+  if (status === PROCESS_STATUS.SIGNED.toLocaleLowerCase("pt-BR")) return "status-signed";
+  if (status.includes(PROCESS_STATUS.ANALYSIS.toLocaleLowerCase("pt-BR")) || status.includes("em analise")) return "status-analysis";
+  if (status.includes(PROCESS_STATUS.WAITING_REQUEST.toLocaleLowerCase("pt-BR")) || status.includes("aguardando solicitacao")) return "status-waiting";
+  if (status.includes(PROCESS_STATUS.IN_PROGRESS.toLocaleLowerCase("pt-BR"))) return "status-in-progress";
+  if (status.includes(PROCESS_STATUS.TRANSFERRED.toLocaleLowerCase("pt-BR"))) return "status-transferred";
+  if (status.includes(PROCESS_STATUS.COMPLETED.toLocaleLowerCase("pt-BR"))) return "status-done";
+  if (status.includes(PROCESS_STATUS.SUSPENDED.toLocaleLowerCase("pt-BR"))) return "status-suspended";
   if (status.includes("pend")) return "status-pending";
   return "status-progress";
 }

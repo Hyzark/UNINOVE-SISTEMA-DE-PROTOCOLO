@@ -13,6 +13,7 @@ from PIL import Image
 
 from repositories.processos_repository import (
     obter_documento_editorial as buscar_documento_editorial,
+    obter_numero_processo,
     salvar_documento_editorial as persistir_documento_editorial,
 )
 
@@ -99,6 +100,21 @@ def _preparar_imagens_para_pdf(conteudo):
     return preparado
 
 
+def _garantir_identificacao_do_processo(conteudo, numero_processo):
+    cabecalho = f"<p><strong>Processo nº: {html.escape(str(numero_processo))}</strong></p>"
+    padrao = re.compile(
+        r"(<p\b[^>]*>\s*<strong\b[^>]*>\s*Processo\s*n(?:º|°|o)\s*:\s*)"
+        r".*?(</strong>\s*</p>)",
+        flags=re.IGNORECASE | re.DOTALL,
+    )
+    conteudo_atualizado, quantidade = padrao.subn(
+        lambda match: f"{match.group(1)}{html.escape(str(numero_processo))}{match.group(2)}",
+        conteudo,
+        count=1,
+    )
+    return conteudo_atualizado if quantidade else cabecalho + conteudo
+
+
 def salvar_documento_editorial(processo_id, documento_id, nome, conteudo, margem_horizontal,
                                margem_vertical, tipo_documento, user_id,
                                registrar_historico=True, permitir_edicao_terceiros=False):
@@ -117,6 +133,10 @@ def salvar_documento_editorial(processo_id, documento_id, nome, conteudo, margem
         raise ErroDocumentoEditorial(
             f'"{nome}" é um tipo de documento. Selecione o tipo {tipo_reservado} para usar esse nome.'
         )
+    if tipo_documento in {"Despacho", "Termo de encerramento"}:
+        numero_processo = obter_numero_processo(processo_id)
+        if numero_processo:
+            conteudo = _garantir_identificacao_do_processo(conteudo, numero_processo)
     margem_horizontal = max(0, min(5, float(margem_horizontal or 0)))
     margem_vertical = max(0, min(5, float(margem_vertical or 0)))
     imagens_recebidas = len(re.findall(r"<img\b", conteudo, flags=re.I))

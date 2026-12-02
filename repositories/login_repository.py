@@ -26,6 +26,41 @@ def get_usuario_by_id(user_id):
     conn.close()
     return usuario 
 
+def registrar_primeiro_login(user_id):
+    conn = create_connection()
+    try:
+        cursor = conn.execute(
+            "UPDATE usuarios SET primeiro_login_em = datetime('now') "
+            "WHERE id = ? AND ativo = 1 AND primeiro_login_em IS NULL",
+            (user_id,)
+        )
+        conn.commit()
+        return cursor.rowcount == 1
+    finally:
+        conn.close()
+
+def obter_hash_senha(user_id):
+    conn = create_connection()
+    try:
+        row = conn.execute(
+            "SELECT senha FROM usuarios WHERE id = ? AND ativo = 1", (user_id,)
+        ).fetchone()
+        return row[0] if row else None
+    finally:
+        conn.close()
+
+def atualizar_hash_senha(user_id, hash_anterior, hash_novo):
+    conn = create_connection()
+    try:
+        cursor = conn.execute(
+            "UPDATE usuarios SET senha = ? WHERE id = ? AND senha = ? AND ativo = 1",
+            (hash_novo, user_id, hash_anterior)
+        )
+        conn.commit()
+        return cursor.rowcount == 1
+    finally:
+        conn.close()
+
 def get_painel_usuario(user_id):
     conn = create_connection()
     try:

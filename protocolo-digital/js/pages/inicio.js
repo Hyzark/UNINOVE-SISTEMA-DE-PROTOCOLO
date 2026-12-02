@@ -1,7 +1,7 @@
 import { api, escapeHtml, formatDate, jsonOptions, showToast } from "../api.js";
 import { loadProcesses, processosDaMesa } from "../processes.js";
 import { state } from "../state.js";
-import { renderTableRows, statusClass } from "../ui.js?v=process-transferred-1";
+import { renderTableRows, statusClass } from "../ui.js?v=process-status-centralized-1";
 
 const ageDays = value => {
   if (!value) return Infinity;

@@ -1,4 +1,4 @@
-import { api } from "./api.js";
+import { api } from "./api.js?v=password-policy-1";
 import { state } from "./state.js";
 
 const pageContent = document.getElementById("page-content");
@@ -35,7 +35,7 @@ export async function abrirPagina(name, params = {}) {
   document.querySelectorAll(".menu-item").forEach(item => item.classList.toggle("active", item.dataset.page === name));
   try {
     const [html, module] = await Promise.all([
-      loadTemplate(name), page.logic ? import(`/protocolo/js/pages/${name}.js?v=hide-completed-dashboard-1`) : null
+      loadTemplate(name), page.logic ? import(`/protocolo/js/pages/${name}.js?v=password-policy-1`) : null
     ]);
     if (id !== navigationId) return;
     pageContent.innerHTML = html;

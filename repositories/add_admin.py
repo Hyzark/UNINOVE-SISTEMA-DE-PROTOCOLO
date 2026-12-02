@@ -4,10 +4,11 @@ import sqlite3
 from getpass import getpass
 
 from database import create_connection
-from services.security.password import hash_password
+from services.security.password import hash_password, validar_politica_senha
 
 
 def criar_setor_e_administrador(setor_nome, setor_descricao, nome, email, senha, cargo):
+    validar_politica_senha(senha)
     conn = create_connection()
     try:
         conn.execute("PRAGMA foreign_keys = ON")
@@ -54,9 +55,14 @@ def main():
     while True:
         senha = getpass("Senha: ")
         confirmacao = getpass("Confirme a senha: ")
-        if senha and senha == confirmacao:
+        if senha != confirmacao:
+            print("As senhas devem ser iguais.")
+            continue
+        try:
+            validar_politica_senha(senha)
             break
-        print("As senhas devem ser iguais e não podem ficar vazias.")
+        except ValueError as error:
+            print(error)
 
     try:
         criar_setor_e_administrador(setor_nome, setor_descricao, nome, email, senha, cargo)

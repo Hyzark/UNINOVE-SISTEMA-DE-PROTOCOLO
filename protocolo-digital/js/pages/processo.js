@@ -1,5 +1,6 @@
 import { api, jsonOptions, escapeHtml, formatDate, showToast } from "../api.js";
-import { statusClass } from "../ui.js?v=process-transferred-1";
+import { statusClass } from "../ui.js?v=process-status-centralized-1";
+import { PROCESS_STATUS, EDITABLE_PROCESS_STATUSES } from "../process-status.js";
 import { loadProcesses } from "../processes.js";
 import { state } from "../state.js";
 
@@ -15,8 +16,8 @@ export async function init(root, ctx, params = {}) {
   const acessoExclusivo = Boolean(p.acesso_exclusivo);
   const processoVinculado = Boolean(p.vinculo_processo);
   const mesaAtualSelecionada = Number(p.mesa_id) === Number(state.mesa?.id);
-  const sobrestado = p.situacao === "Sobrestado";
-  const concluido = p.situacao === "Concluído";
+  const sobrestado = p.situacao === PROCESS_STATUS.SUSPENDED;
+  const concluido = p.situacao === PROCESS_STATUS.COMPLETED;
 
   document.getElementById("page-title").textContent = `Processo ${p.numero}`;
   document.getElementById("page-subtitle").textContent = p.assunto || "Detalhes, documentos e histórico.";
@@ -26,28 +27,28 @@ export async function init(root, ctx, params = {}) {
   const relatedProcessesPanel = root.querySelector("#related-processes-panel");
   const relatedProcessesList = root.querySelector("#related-process-list");
   root.querySelector(".process-actions").innerHTML = sobrestado ? `
-    <button type="button" class="action-btn" data-action="consultar"><span class="glyph">▤</span>Dados do processo</button>
+    <button type="button" class="action-btn" data-action="consultar"><span class="glyph">▤</span>Dados</button>
     <button type="button" class="action-btn" data-action="andamento"><span class="glyph">◷</span>Andamento</button>
     ${mesaAtualSelecionada ? '<button type="button" class="action-btn" data-action="remover-sobrestamento"><span class="glyph">↻</span>Remover sobrestamento</button>' : ""}
   ` : concluido ? `
-    <button type="button" class="action-btn" data-action="consultar"><span class="glyph">▤</span>Dados do processo</button>
+    <button type="button" class="action-btn" data-action="consultar"><span class="glyph">▤</span>Dados</button>
     <button type="button" class="action-btn" data-action="andamento"><span class="glyph">◷</span>Andamento</button>
     ${somenteLeitura ? "" : '<button type="button" class="action-btn" data-action="privacidade"><span class="glyph">◉</span>Privacidade</button>'}
-    ${somenteLeitura ? "" : '<button type="button" class="action-btn" data-action="anexar-processo"><span class="glyph">⊕</span>Vincular processo</button>'}
-    ${somenteLeitura ? "" : '<button type="button" class="action-btn" data-action="criar-relacionado"><span class="glyph">＋</span>Criar processo relacionado</button>'}
+    ${somenteLeitura ? "" : '<button type="button" class="action-btn" data-action="anexar-processo"><span class="glyph">⊕</span>Vincular</button>'}
+    ${somenteLeitura ? "" : '<button type="button" class="action-btn" data-action="criar-relacionado"><span class="glyph">＋</span>Relacionar</button>'}
   ` : `${somenteLeitura ? "" : `
-    <button type="button" class="action-btn" data-action="novo-documento"><span class="glyph">＋</span>Novo documento</button>
+    <button type="button" class="action-btn" data-action="novo-documento"><span class="glyph">＋</span>Novo</button>
     <button type="button" class="action-btn" data-action="adicionar-bloco"><span class="glyph">⇢</span>Bloco de assinatura</button>
-    <button type="button" class="action-btn" data-action="anexar"><span class="glyph">↥</span>Anexar arquivo</button>
-    ${acessoExclusivo ? "" : '<button type="button" class="action-btn" data-action="tramitar"><span class="glyph">⇢</span>Tramitar Processo</button>'}
-    ${acessoExclusivo || !mesaAtualSelecionada ? "" : '<button type="button" class="action-btn" data-action="sobrestar"><span class="glyph">Ⅱ</span>Sobrestar processo</button>'}
+    <button type="button" class="action-btn" data-action="anexar"><span class="glyph">↥</span>Anexar</button>
+    ${acessoExclusivo ? "" : '<button type="button" class="action-btn" data-action="tramitar"><span class="glyph">⇢</span>Tramitar</button>'}
+    ${acessoExclusivo || !mesaAtualSelecionada ? "" : '<button type="button" class="action-btn" data-action="sobrestar"><span class="glyph">Ⅱ</span>Sobrestar</button>'}
     ${acessoExclusivo || processoVinculado ? "" : '<button type="button" class="action-btn" data-action="marcadores"><span class="glyph">🏷</span>Marcadores</button>'}
-    ${acessoExclusivo ? "" : '<button type="button" class="action-btn" data-action="anexar-processo"><span class="glyph">⊕</span>Vincular processo</button>'}
-    ${acessoExclusivo ? "" : '<button type="button" class="action-btn" data-action="criar-relacionado"><span class="glyph">＋</span>Criar processo relacionado</button>'}
-    ${acessoExclusivo || !processoVinculado ? "" : '<button type="button" class="action-btn" data-action="desvincular-processo"><span class="glyph">↗</span>Desvincular processo</button>'}
-    ${mesaAtualSelecionada ? '<button type="button" class="action-btn" data-action="concluir"><span class="glyph">✓</span>Concluir processo</button>' : ""}
+    ${acessoExclusivo ? "" : '<button type="button" class="action-btn" data-action="anexar-processo"><span class="glyph">⊕</span>Vincular</button>'}
+    ${acessoExclusivo ? "" : '<button type="button" class="action-btn" data-action="criar-relacionado"><span class="glyph">＋</span>Relacionar</button>'}
+    ${acessoExclusivo || !processoVinculado ? "" : '<button type="button" class="action-btn" data-action="desvincular-processo"><span class="glyph">↗</span>Desvincular</button>'}
+    ${mesaAtualSelecionada ? '<button type="button" class="action-btn" data-action="concluir"><span class="glyph">✓</span>Concluir</button>' : ""}
   `}
-    <button type="button" class="action-btn" data-action="consultar"><span class="glyph">▤</span>Dados do processo</button>
+    <button type="button" class="action-btn" data-action="consultar"><span class="glyph">▤</span>Dados</button>
     ${somenteLeitura ? "" : '<button type="button" class="action-btn" data-action="status"><span class="glyph">●</span>Status</button>'}
     ${somenteLeitura || acessoExclusivo ? "" : '<button type="button" class="action-btn" data-action="privacidade"><span class="glyph">◉</span>Privacidade</button>'}
     ${somenteLeitura || acessoExclusivo ? "" : '<button type="button" class="action-btn" data-action="acesso-exclusivo"><span class="glyph">♙</span>Acesso exclusivo</button>'}
@@ -139,7 +140,7 @@ export async function init(root, ctx, params = {}) {
       ["restrito", "Restrito", "O setor de criação e a mesa atual podem visualizar."],
       ["privado", "Privado", "Somente a mesa atual pode visualizar."]
     ];
-    content.innerHTML = `<div class="viewer-head"><div><h3>Criar processo relacionado</h3><p>O novo processo será criado nesta mesa com status “Em andamento”.</p></div></div><form id="create-related-process-form" class="status-editor related-process-form"><label class="form-field" for="related-process-name">Nome do processo<input class="field-control" id="related-process-name" name="assunto" maxlength="200" required placeholder="Digite o nome do processo"></label><label class="form-field" for="related-process-description">Descrição (opcional)<textarea class="field-control" id="related-process-description" name="descricao" maxlength="5000" rows="4" placeholder="Descreva o processo, se necessário"></textarea></label><fieldset class="privacy-level-options"><legend>Nível de acesso</legend>${accessLevels.map(([value, label, description]) => `<label class="privacy-level-option"><input type="radio" name="nivel_acesso" value="${value}" ${value === "restrito" ? "checked" : ""} required><span class="privacy-level-dot" aria-hidden="true"></span><span><strong>${label}</strong><small>${description}</small></span></label>`).join("")}</fieldset><div class="form-actions"><button class="primary-button" type="submit">Criar processo relacionado</button></div></form>`;
+    content.innerHTML = `<div class="viewer-head"><div><h3>Criar processo relacionado</h3><p>O novo processo será criado nesta mesa com status “${PROCESS_STATUS.IN_PROGRESS}”.</p></div></div><form id="create-related-process-form" class="status-editor related-process-form"><label class="form-field" for="related-process-name">Nome do processo<input class="field-control" id="related-process-name" name="assunto" maxlength="200" required placeholder="Digite o nome do processo"></label><label class="form-field" for="related-process-description">Descrição (opcional)<textarea class="field-control" id="related-process-description" name="descricao" maxlength="5000" rows="4" placeholder="Descreva o processo, se necessário"></textarea></label><fieldset class="privacy-level-options"><legend>Nível de acesso</legend>${accessLevels.map(([value, label, description]) => `<label class="privacy-level-option"><input type="radio" name="nivel_acesso" value="${value}" ${value === "restrito" ? "checked" : ""} required><span class="privacy-level-dot" aria-hidden="true"></span><span><strong>${label}</strong><small>${description}</small></span></label>`).join("")}</fieldset><div class="form-actions"><button class="primary-button" type="submit">Criar processo relacionado</button></div></form>`;
   }
 
   function openDocumentEditor() {
@@ -173,15 +174,35 @@ export async function init(root, ctx, params = {}) {
     if (tipo !== "Termo de encerramento" && tipo !== "Despacho") return "";
     const gerenteNome = escapeHtml(p.gerente_nome || "responsável por setor");
     const gerenteCargo = escapeHtml(p.gerente_cargo || "Cargo do responsável");
+    const identificacaoProcesso = `<p><strong>Processo nº: ${escapeHtml(p.numero)}</strong></p>`;
     const assinatura = `<p style="text-align:center"><strong>${gerenteNome}</strong></p>` +
       `<p style="text-align:center"><strong>${gerenteCargo}</strong></p>`;
     if (tipo === "Despacho") {
-      return '<p><strong>Processo nº: ____________________________________</strong></p>' +
+      return identificacaoProcesso +
         '<p><br><br><br></p>' + assinatura;
     }
-    return `<p><strong>Processo nº: ${escapeHtml(p.numero)}</strong></p>` +
+    return identificacaoProcesso +
       '<p>Considerando a conclusão das tratativas e a inexistência de outras providências pendentes, declara-se encerrado o presente processo.</p>' +
       '<p>Diante do exposto, solicita-se o arquivamento do processo.</p>' + assinatura;
+  }
+
+  function garantirNumeroDoProcesso(conteudoHtml) {
+    const documento = document.createElement("div");
+    documento.innerHTML = conteudoHtml || "";
+    const cabecalho = [...documento.querySelectorAll("p")].find(paragrafo => {
+      const destaque = paragrafo.querySelector("strong");
+      return destaque && /^Processo\s*n(?:º|°|o)\s*:/i.test(destaque.textContent.trim());
+    });
+    if (cabecalho) {
+      cabecalho.querySelector("strong").textContent = `Processo nº: ${p.numero}`;
+    } else {
+      const identificacao = document.createElement("p");
+      const destaque = document.createElement("strong");
+      destaque.textContent = `Processo nº: ${p.numero}`;
+      identificacao.append(destaque);
+      documento.prepend(identificacao);
+    }
+    return documento.innerHTML;
   }
 
   function selecionarTipoDocumento(tipo) {
@@ -210,7 +231,7 @@ export async function init(root, ctx, params = {}) {
 
   function showStatusEditor() {
     upload.hidden = true; attachmentEditor.hidden = true; documentTypePanel.hidden = true; editor.hidden = true;
-    const statuses = ["Em análise", "Em andamento", "Aguardando solicitação"];
+    const statuses = EDITABLE_PROCESS_STATUSES;
     content.innerHTML = `<div class="viewer-head"><div><h3>Status do processo</h3><p>Selecione a nova situação do processo.</p></div></div><form id="process-status-form" class="status-editor"><label class="form-field" for="process-status">Status<select class="field-control" id="process-status" name="situacao" required>${statuses.map(value => `<option value="${escapeHtml(value)}" ${p.situacao === value ? "selected" : ""}>${escapeHtml(value)}</option>`).join("")}</select></label><div class="form-actions"><button class="primary-button" type="submit">Salvar status</button></div></form>`;
   }
 
@@ -384,7 +405,9 @@ export async function init(root, ctx, params = {}) {
       editorFileName.value = selectedDocumentType === "Arquivo" ? d.nome : "";
       horizontalMargin = Number(d.margem_horizontal) || 0;
       verticalMargin = Number(d.margem_vertical) || 0;
-      editorBody.innerHTML = d.conteudo_html;
+      editorBody.innerHTML = ["Despacho", "Termo de encerramento"].includes(selectedDocumentType)
+        ? garantirNumeroDoProcesso(d.conteudo_html)
+        : d.conteudo_html;
       renderEditorMargins();
       closeMarginControls();
       openDocumentEditor();
@@ -871,7 +894,10 @@ export async function init(root, ctx, params = {}) {
     const corpo = editorBody;
     if (!nome) return showToast(selectedDocumentType === "Arquivo" ? "Informe o nome do arquivo." : "Informe o tipo do documento.");
     if (!corpo.innerText.trim() && !corpo.querySelector("img")) return showToast("Escreva o conteúdo do documento antes de salvar.");
-    const body = { nome, conteudo_html: corpo.innerHTML,
+    const conteudoHtml = ["Despacho", "Termo de encerramento"].includes(selectedDocumentType)
+      ? garantirNumeroDoProcesso(corpo.innerHTML)
+      : corpo.innerHTML;
+    const body = { nome, conteudo_html: conteudoHtml,
       margem_horizontal: horizontalMargin, margem_vertical: verticalMargin,
       tipo_documento: selectedDocumentType || "Arquivo" };
     try {

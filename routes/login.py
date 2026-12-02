@@ -1,12 +1,16 @@
-from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel, Field, field_validator
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 from services.login_services import (
+    alterar_senha_usuario,
     auth_password,
-    CredenciaisInvalidasException
+    CredenciaisInvalidasException,
+    SenhaAtualInvalidaException,
 )
 from repositories.login_repository import get_painel_usuario
 from config import TIPO_ADMIN, TIPO_GERENTE
+from services.security.auth_services import get_current_user
+from services.security.password import validar_politica_senha
 
 router = APIRouter()
 
@@ -46,10 +50,27 @@ class Usuarios(BaseModel):
         return value
 
 
+class AlteracaoSenha(BaseModel):
+    senha_atual: str = Field(min_length=1)
+    nova_senha: str = Field(min_length=1)
+    confirmacao_senha: str = Field(min_length=1)
+
+    @field_validator("nova_senha")
+    @classmethod
+    def validar_nova_senha(cls, value):
+        return validar_politica_senha(value)
+
+    @model_validator(mode="after")
+    def validar_confirmacao(self):
+        if self.nova_senha != self.confirmacao_senha:
+            raise ValueError("A confirmação não corresponde à nova senha.")
+        return self
+
+
 @router.post("/login")
 def create_login_route(request: Request, usuario: Usuarios):
     try:
-        user_id, nome = auth_password(
+        user_id, nome, primeiro_login = auth_password(
             usuario.email,
             usuario.senha
         )
@@ -58,6 +79,7 @@ def create_login_route(request: Request, usuario: Usuarios):
 
         return {
             "message": f"Bem-vindo, {nome}!",
+            "primeiro_login": primeiro_login,
         }
 
     except CredenciaisInvalidasException:
@@ -65,3 +87,12 @@ def create_login_route(request: Request, usuario: Usuarios):
             status_code=401,
             detail="Email ou senha inválidos."
         )
+
+
+@router.post("/senha")
+def trocar_senha(dados: AlteracaoSenha, user_id: int = Depends(get_current_user)):
+    try:
+        alterar_senha_usuario(user_id, dados.senha_atual, dados.nova_senha)
+    except SenhaAtualInvalidaException as error:
+        raise HTTPException(status_code=400, detail=str(error)) from error
+    return {"mensagem": "Senha alterada com sucesso."}

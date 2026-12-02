@@ -1,5 +1,5 @@
 import { api, escapeHtml, formatDate, jsonOptions, showToast } from "../api.js";
-import { statusClass } from "../ui.js?v=process-transferred-1";
+import { statusClass } from "../ui.js?v=process-status-centralized-1";
 import { state } from "../state.js";
 
 export async function init(root, ctx) {

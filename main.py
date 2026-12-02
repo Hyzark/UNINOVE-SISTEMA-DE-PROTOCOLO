@@ -12,9 +12,11 @@ from routes.login import router as login_router
 from routes.cadastro_mesa import router as cadastro_mesa_router
 from routes.cadastro_setor import router as cadastro_setor_router
 from routes.processos import router as processos_router
+from routes.processos_preview import router as processos_preview_router
 from routes.marcadores import router as marcadores_router
 from routes.blocos_assinatura import router as blocos_assinatura_router
 from repositories.processos_repository import expirar_sobrestamentos_vencidos
+from migrations import run_migrations
 app = FastAPI()
 BASE_DIR = Path(__file__).resolve().parent
 logger = logging.getLogger(__name__)
@@ -33,6 +35,7 @@ async def _monitorar_sobrestamentos():
 
 @app.on_event("startup")
 async def iniciar_monitoramento_sobrestamentos():
+    await asyncio.to_thread(run_migrations)
     app.state.sobrestamento_task = asyncio.create_task(_monitorar_sobrestamentos())
 
 
@@ -75,6 +78,8 @@ app.include_router(cadastro_mesa_router)
 app.include_router(cadastro_setor_router)
 
 app.include_router(processos_router)
+
+app.include_router(processos_preview_router)
 
 app.include_router(marcadores_router)
 

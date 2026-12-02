@@ -1,8 +1,12 @@
-from database import create_connection
+from database import create_connection, schema_ready
 from config import TIPO_GERENTE
+from domain.process_status import StatusProcesso
+from repositories.processos_repository import _garantir_tabela_historico
 
 
 def _garantir_tabelas(conn):
+    if schema_ready():
+        return
     conn.execute(
         "CREATE TABLE IF NOT EXISTS blocos_assinatura ("
         "id INTEGER PRIMARY KEY AUTOINCREMENT, mesa_id INTEGER NOT NULL, "
@@ -254,7 +258,7 @@ def adicionar_documentos_ao_bloco(user_id, mesa_id, block_id, editorial_document
             ).fetchone()
             if document is None or document[1] not in ("Despacho", "Termo de encerramento"):
                 return False
-            if document[3] == "Concluído":
+            if document[3] == StatusProcesso.CONCLUIDO.value:
                 return {"concluido": document[0]}
             if conn.execute(
                 "SELECT 1 FROM assinaturas_documentos_editoriais WHERE documento_editorial_id = ?",
@@ -275,14 +279,7 @@ def adicionar_documentos_ao_bloco(user_id, mesa_id, block_id, editorial_document
             [(block_id, process_id, editorial_document_id, user_id)
              for editorial_document_id, process_id, _, _ in documents]
         )
-        conn.execute(
-            "CREATE TABLE IF NOT EXISTS processo_historico ("
-            "id INTEGER PRIMARY KEY AUTOINCREMENT, processo_id INTEGER NOT NULL, "
-            "usuario_id INTEGER NOT NULL, acao TEXT NOT NULL, descricao TEXT, "
-            "criado_em TEXT NOT NULL DEFAULT (datetime('now')), "
-            "FOREIGN KEY(processo_id) REFERENCES processos(id), "
-            "FOREIGN KEY(usuario_id) REFERENCES usuarios(id))"
-        )
+        _garantir_tabela_historico(conn)
         process_ids = list(dict.fromkeys(process_id for _, process_id, _, _ in documents))
         operator = conn.execute("SELECT nome FROM usuarios WHERE id = ?", (user_id,)).fetchone()
         operator_name = operator[0] if operator else "Usuário"
@@ -297,15 +294,15 @@ def adicionar_documentos_ao_bloco(user_id, mesa_id, block_id, editorial_document
                 "SELECT p.situacao, u.nome FROM processos p JOIN usuarios u ON u.id = ? WHERE p.id = ?",
                 (user_id, process_id)
             ).fetchone()
-            if previous_status and previous_status[0] != "Aguardando assinatura":
+            if previous_status and previous_status[0] != StatusProcesso.AGUARDANDO_ASSINATURA.value:
                 conn.execute(
-                    "UPDATE processos SET situacao = 'Aguardando assinatura', atualizado_em = datetime('now') WHERE id = ?",
-                    (process_id,)
+                    "UPDATE processos SET situacao = ?, atualizado_em = datetime('now') WHERE id = ?",
+                    (StatusProcesso.AGUARDANDO_ASSINATURA.value, process_id)
                 )
                 conn.execute(
                     "INSERT INTO processo_historico (processo_id, usuario_id, acao, descricao) VALUES (?, ?, ?, ?)",
                     (process_id, user_id, "Situação atualizada",
-                     f"Status alterado de '{previous_status[0]}' para 'Aguardando assinatura' por {previous_status[1]} ao incluir documento no bloco.")
+                     f"Status alterado de '{previous_status[0]}' para '{StatusProcesso.AGUARDANDO_ASSINATURA.value}' por {previous_status[1]} ao incluir documento no bloco.")
                 )
         conn.commit()
         return len(document_ids)
@@ -362,7 +359,7 @@ def reservar_assinatura_documento(mesa_id, block_id, block_document_id, user_id,
         ).fetchone()
         if entry is None:
             return None
-        if entry[2] == "Concluído":
+        if entry[2] == StatusProcesso.CONCLUIDO.value:
             conn.rollback()
             return "concluido"
         if conn.execute(
@@ -422,7 +419,7 @@ def finalizar_assinatura_documento(documento_editorial_id, codigo):
         ).fetchone()
         if signature is None:
             return False
-        if signature[6] == "Concluído":
+        if signature[6] == StatusProcesso.CONCLUIDO.value:
             conn.rollback()
             return False
         conn.execute(
@@ -430,14 +427,7 @@ def finalizar_assinatura_documento(documento_editorial_id, codigo):
             "WHERE documento_editorial_id = ? AND codigo_verificacao = ?",
             (documento_editorial_id, codigo)
         )
-        conn.execute(
-            "CREATE TABLE IF NOT EXISTS processo_historico ("
-            "id INTEGER PRIMARY KEY AUTOINCREMENT, processo_id INTEGER NOT NULL, "
-            "usuario_id INTEGER NOT NULL, acao TEXT NOT NULL, descricao TEXT, "
-            "criado_em TEXT NOT NULL DEFAULT (datetime('now')), "
-            "FOREIGN KEY(processo_id) REFERENCES processos(id), "
-            "FOREIGN KEY(usuario_id) REFERENCES usuarios(id))"
-        )
+        _garantir_tabela_historico(conn)
         documentos_no_bloco = conn.execute(
             "SELECT id FROM bloco_assinatura_documentos "
             "WHERE bloco_id = ? AND documento_editorial_id = ?",
@@ -463,7 +453,11 @@ def finalizar_assinatura_documento(documento_editorial_id, codigo):
             "LEFT JOIN assinaturas_documentos_editoriais a ON a.documento_editorial_id = bd.documento_editorial_id "
             "AND a.confirmada = 1 WHERE bd.processo_id = ? AND a.documento_editorial_id IS NULL", (signature[0],)
         ).fetchone()[0]
-        novo_status = "Assinado" if pendentes == 0 else "Aguardando assinatura"
+        novo_status = (
+            StatusProcesso.ASSINADO.value
+            if pendentes == 0
+            else StatusProcesso.AGUARDANDO_ASSINATURA.value
+        )
         atual = conn.execute(
             "SELECT p.situacao, u.nome FROM processos p JOIN usuarios u ON u.id = ? WHERE p.id = ?",
             (signature[1], signature[0])
@@ -528,17 +522,10 @@ def remover_documento_do_bloco(user_id, mesa_id, block_id, block_document_id, pr
         ).fetchone()
         if entry is None:
             return False
-        if entry[5] == "Concluído":
+        if entry[5] == StatusProcesso.CONCLUIDO.value:
             conn.rollback()
             return "concluido"
-        conn.execute(
-            "CREATE TABLE IF NOT EXISTS processo_historico ("
-            "id INTEGER PRIMARY KEY AUTOINCREMENT, processo_id INTEGER NOT NULL, "
-            "usuario_id INTEGER NOT NULL, acao TEXT NOT NULL, descricao TEXT, "
-            "criado_em TEXT NOT NULL DEFAULT (datetime('now')), "
-            "FOREIGN KEY(processo_id) REFERENCES processos(id), "
-            "FOREIGN KEY(usuario_id) REFERENCES usuarios(id))"
-        )
+        _garantir_tabela_historico(conn)
         conn.execute(
             "INSERT INTO processo_historico (processo_id, usuario_id, acao, descricao) VALUES (?, ?, ?, ?)",
             (entry[1], user_id, "Documento retirado do bloco",

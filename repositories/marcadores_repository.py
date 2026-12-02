@@ -1,11 +1,13 @@
 import sqlite3
 import threading
 
-from database import create_connection
+from database import create_connection, schema_ready
 
 _SCHEMA_LOCK = threading.Lock()
 
 def _garantir_tabelas(conn):
+    if schema_ready():
+        return
     with _SCHEMA_LOCK:
         _garantir_tabelas_sem_lock(conn)
 

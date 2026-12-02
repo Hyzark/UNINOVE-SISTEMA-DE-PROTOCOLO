@@ -4,3 +4,13 @@
   <article class="info-card"><h3>Setor</h3><p id="profile-sector"></p></article>
   <article class="info-card"><h3>Mesa selecionada</h3><p data-bind="mesa"></p></article>
 </div>
+<section class="panel password-change-panel">
+  <div class="section-heading"><div><h3>Alterar senha</h3><p>Você pode atualizar sua senha por aqui quando quiser.</p></div></div>
+  <form id="password-change-form" class="form-grid">
+    <label class="form-field full">Senha atual<input name="senha_atual" type="password" autocomplete="current-password" required></label>
+    <label class="form-field">Nova senha<input name="nova_senha" type="password" autocomplete="new-password" minlength="12" required></label>
+    <label class="form-field">Confirmar nova senha<input name="confirmacao_senha" type="password" autocomplete="new-password" minlength="12" required></label>
+    <p class="help form-field full">A nova senha precisa ter pelo menos 12 caracteres, uma letra maiúscula, um número e um caractere especial.</p>
+    <div class="form-actions form-field full"><button class="primary-button" type="submit">Salvar nova senha</button></div>
+  </form>
+</section>

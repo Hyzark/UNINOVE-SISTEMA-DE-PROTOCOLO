@@ -1,7 +1,7 @@
 """Limpa os dados de banco.db sem remover a estrutura das tabelas.
 
-Execute este script somente quando quiser começar com o banco vazio:
-    python repository2.py
+Execute este script somente quando quiser apagar os registros e começar com o banco vazio:
+    python repository_alteracoes.py
 """
 
 from pathlib import Path

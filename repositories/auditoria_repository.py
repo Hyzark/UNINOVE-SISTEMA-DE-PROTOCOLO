@@ -1,4 +1,4 @@
-from database import create_connection
+from database import create_connection, schema_ready
 
 
 ACOES_CADASTRO = {
@@ -8,6 +8,8 @@ ACOES_CADASTRO = {
 
 
 def _garantir_historico_cadastros(conn):
+    if schema_ready():
+        return
     conn.execute(
         "CREATE TABLE IF NOT EXISTS historico ("
         "id INTEGER PRIMARY KEY AUTOINCREMENT, "

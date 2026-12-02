@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel, ConfigDict, Field
 from config import TIPO_GERENTE
+from domain.process_status import StatusProcesso
 from repositories.login_repository import get_usuario_by_id
 
 from repositories.blocos_assinatura_repository import (
@@ -223,7 +224,7 @@ def assinar_documentos(block_id: int, selecao: DocumentosParaAssinar, request: R
         documento = dados_documento_para_assinar(mesa[0], block_id, block_document_id)
         if documento is None:
             raise HTTPException(status_code=404, detail="Um dos documentos selecionados não pertence a este bloco.")
-        if documento.get("situacao") == "Concluído":
+        if documento.get("situacao") == StatusProcesso.CONCLUIDO.value:
             raise HTTPException(status_code=423, detail="Não é possível assinar documentos de processos concluídos.")
         if documento["confirmada"]:
             raise HTTPException(status_code=409, detail=f"O documento {documento['nome']} já foi assinado.")

@@ -1,7 +1,6 @@
-import { api } from "./api.js";
+import { api, showToast } from "./api.js?v=password-policy-1";
 import { settings, applySettings } from "./settings.js";
-import { showToast } from "./api.js";
-import { abrirPagina } from "./router.js?v=hide-completed-dashboard-1";
+import { abrirPagina } from "./router.js?v=password-policy-1";
 import { loadProcesses, selectMesa } from "./processes.js";
 import { state, CREATE_MESA_VALUE, refreshMesaSelect } from "./state.js";
 
@@ -21,6 +20,23 @@ document.addEventListener("click", event => {
 });
 document.getElementById("settings-button").addEventListener("click", () => abrirPagina("configuracoes"));
 document.getElementById("profile-button").addEventListener("click", () => abrirPagina("perfil"));
+
+const firstLoginPasswordDialog = document.getElementById("first-login-password-dialog");
+document.getElementById("first-login-password-later").addEventListener("click", () => {
+  firstLoginPasswordDialog.hidden = true;
+});
+document.getElementById("first-login-password-profile").addEventListener("click", async () => {
+  firstLoginPasswordDialog.hidden = true;
+  await abrirPagina("perfil");
+  document.querySelector('#password-change-form input[name="senha_atual"]')?.focus();
+});
+
+function mostrarAvisoPrimeiroLogin() {
+  if (sessionStorage.getItem("pd-first-login-password-notice") !== "1") return;
+  sessionStorage.removeItem("pd-first-login-password-notice");
+  firstLoginPasswordDialog.hidden = false;
+  document.getElementById("first-login-password-profile").focus();
+}
 
 const mesaSelect = document.getElementById("mesa-select");
 mesaSelect.addEventListener("change", async () => {
@@ -75,9 +91,11 @@ async function start() {
     if (!state.mesas.length) {
       if (state.user.perfil === "admin") {
         await abrirPagina("inicio");
+        mostrarAvisoPrimeiroLogin();
         return;
       }
       document.getElementById("page-content").innerHTML = '<div class="empty-state">Nenhuma mesa ativa está cadastrada para o seu setor.</div>';
+      mostrarAvisoPrimeiroLogin();
       return;
     }
     const requestedId = localStorage.getItem("pd-mesa-id");
@@ -86,6 +104,7 @@ async function start() {
     refreshMesaSelect(chosen.id);
     await loadProcesses(chosen.id);
     await abrirPagina("inicio");
+    mostrarAvisoPrimeiroLogin();
   } catch (error) {
     if (error.message) showToast(error.message);
   }

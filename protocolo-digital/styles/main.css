@@ -8,7 +8,7 @@
 @import url('pages/marcadores.css');
 @import url('pages/iniciar-processo.css');
 @import url('pages/configuracoes.css');
-@import url('pages/perfil.css');
+@import url('pages/perfil.css?v=password-policy-1');
 @import url('pages/processo.css?v=completion-feature-1');
 @import url('pages/blocos-assinatura.css');
 @import url('pages/verificar-assinatura.css');

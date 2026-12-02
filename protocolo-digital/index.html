@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Gerenciamento de Processos</title>
-  <link rel="stylesheet" href="/protocolo/styles/main.css?v=completion-feature-1">
+  <link rel="stylesheet" href="/protocolo/styles/main.css?v=password-policy-1">
   <script>try{var s=JSON.parse(localStorage.getItem("pd-settings"));if(s&&s.theme)document.documentElement.dataset.theme=s.theme}catch(e){}</script>
 </head>
 <body>
@@ -52,13 +52,24 @@
     </div>
   </div>
   <div class="toast" id="toast" role="status"></div>
+  <div class="password-reminder-backdrop" id="first-login-password-dialog" hidden>
+    <section class="panel password-reminder" role="dialog" aria-modal="true" aria-labelledby="first-login-password-title">
+      <h2 id="first-login-password-title">Recomendamos atualizar sua senha</h2>
+      <p>Este é seu primeiro acesso. Para proteger sua conta, recomendamos criar uma senha pessoal agora. Você também pode fazer isso depois pelo seu perfil.</p>
+      <p>A senha deve ter pelo menos 12 caracteres, uma letra maiúscula, um número e um caractere especial.</p>
+      <div class="form-actions">
+        <button class="secondary-button" id="first-login-password-later" type="button">Fazer depois</button>
+        <button class="primary-button" id="first-login-password-profile" type="button">Alterar senha</button>
+      </div>
+    </section>
+  </div>
   <script>
     // O sistema carrega as telas da pasta templates/, então precisa rodar em um servidor local.
     if (location.protocol === "file:") document.addEventListener("DOMContentLoaded", function () {
       document.getElementById("loading-state").innerHTML = "Abra o sistema por um servidor local (veja o README.md).<br>Exemplo: <strong>python -m http.server 8000</strong> e acesse http://localhost:8000";
     });
   </script>
-  <script type="module" src="/protocolo/js/main.js?v=hide-completed-dashboard-1"></script>
+  <script type="module" src="/protocolo/js/main.js?v=password-policy-1"></script>
 </body>
 </html>
 
