@@ -1,98 +1,6 @@
-from database import create_connection, schema_ready
+from database import create_connection
 from config import TIPO_GERENTE
 from domain.process_status import StatusProcesso
-from repositories.processos_repository import _garantir_tabela_historico
-
-
-def _garantir_tabelas(conn):
-    if schema_ready():
-        return
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS blocos_assinatura ("
-        "id INTEGER PRIMARY KEY AUTOINCREMENT, mesa_id INTEGER NOT NULL, "
-        "nome TEXT NOT NULL, descricao TEXT NOT NULL DEFAULT '', gerente_id INTEGER, "
-        "criado_por_id INTEGER NOT NULL, criado_em TEXT NOT NULL DEFAULT (datetime('now')), "
-        "UNIQUE(mesa_id, nome COLLATE NOCASE), "
-        "FOREIGN KEY(mesa_id) REFERENCES mesas(id), "
-        "FOREIGN KEY(gerente_id) REFERENCES usuarios(id), "
-        "FOREIGN KEY(criado_por_id) REFERENCES usuarios(id))"
-    )
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS bloco_assinatura_documentos ("
-        "id INTEGER PRIMARY KEY AUTOINCREMENT, bloco_id INTEGER NOT NULL, processo_id INTEGER NOT NULL, "
-        "documento_editorial_id INTEGER NOT NULL, usuario_id INTEGER NOT NULL, "
-        "criado_em TEXT NOT NULL DEFAULT (datetime('now')), "
-        "UNIQUE(bloco_id, documento_editorial_id), "
-        "FOREIGN KEY(bloco_id) REFERENCES blocos_assinatura(id), "
-        "FOREIGN KEY(processo_id) REFERENCES processos(id), "
-        "FOREIGN KEY(documento_editorial_id) REFERENCES documentos_editoriais(id), "
-        "FOREIGN KEY(usuario_id) REFERENCES usuarios(id))"
-    )
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS marcadores_bloco_assinatura ("
-        "id INTEGER PRIMARY KEY AUTOINCREMENT, bloco_id INTEGER NOT NULL, nome TEXT NOT NULL, "
-        "cor TEXT NOT NULL DEFAULT '#888888', criado_por_id INTEGER NOT NULL, "
-        "criado_em TEXT NOT NULL DEFAULT (datetime('now')), UNIQUE(bloco_id, nome COLLATE NOCASE), "
-        "FOREIGN KEY(bloco_id) REFERENCES blocos_assinatura(id), "
-        "FOREIGN KEY(criado_por_id) REFERENCES usuarios(id))"
-    )
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS bloco_assinatura_documento_marcadores ("
-        "documento_bloco_id INTEGER NOT NULL, marcador_id INTEGER NOT NULL, "
-        "PRIMARY KEY(documento_bloco_id, marcador_id), "
-        "FOREIGN KEY(documento_bloco_id) REFERENCES bloco_assinatura_documentos(id), "
-        "FOREIGN KEY(marcador_id) REFERENCES marcadores_bloco_assinatura(id))"
-    )
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS assinaturas_documentos_editoriais ("
-        "documento_editorial_id INTEGER PRIMARY KEY, bloco_id INTEGER NOT NULL, "
-        "processo_id INTEGER NOT NULL, gerente_id INTEGER NOT NULL, "
-        "gerente_nome TEXT, assinada_em TEXT NOT NULL, codigo_verificacao TEXT, "
-        "confirmada INTEGER NOT NULL DEFAULT 0, "
-        "FOREIGN KEY(documento_editorial_id) REFERENCES documentos_editoriais(id), "
-        "FOREIGN KEY(bloco_id) REFERENCES blocos_assinatura(id), "
-        "FOREIGN KEY(processo_id) REFERENCES processos(id), "
-        "FOREIGN KEY(gerente_id) REFERENCES usuarios(id))"
-    )
-    assinatura_columns = {column[1] for column in conn.execute(
-        "PRAGMA table_info(assinaturas_documentos_editoriais)"
-    ).fetchall()}
-    if "gerente_nome" not in assinatura_columns:
-        conn.execute("ALTER TABLE assinaturas_documentos_editoriais ADD COLUMN gerente_nome TEXT")
-    if "codigo_verificacao" not in assinatura_columns:
-        conn.execute("ALTER TABLE assinaturas_documentos_editoriais ADD COLUMN codigo_verificacao TEXT")
-    if "confirmada" not in assinatura_columns:
-        conn.execute(
-            "ALTER TABLE assinaturas_documentos_editoriais "
-            "ADD COLUMN confirmada INTEGER NOT NULL DEFAULT 1"
-        )
-    conn.execute(
-        "CREATE UNIQUE INDEX IF NOT EXISTS ux_assinaturas_codigo_verificacao "
-        "ON assinaturas_documentos_editoriais(codigo_verificacao) WHERE codigo_verificacao IS NOT NULL"
-    )
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS codigos_assinatura_usados ("
-        "codigo TEXT PRIMARY KEY, criado_em TEXT NOT NULL DEFAULT (datetime('now')))"
-    )
-    conn.execute(
-        "INSERT OR IGNORE INTO codigos_assinatura_usados(codigo) "
-        "SELECT codigo_verificacao FROM assinaturas_documentos_editoriais "
-        "WHERE codigo_verificacao IS NOT NULL"
-    )
-    conn.execute(
-        "DELETE FROM bloco_assinatura_documento_marcadores "
-        "WHERE documento_bloco_id IN ("
-        "SELECT id FROM bloco_assinatura_documentos WHERE id NOT IN ("
-        "SELECT MIN(id) FROM bloco_assinatura_documentos GROUP BY documento_editorial_id))"
-    )
-    conn.execute(
-        "DELETE FROM bloco_assinatura_documentos WHERE id NOT IN ("
-        "SELECT MIN(id) FROM bloco_assinatura_documentos GROUP BY documento_editorial_id)"
-    )
-    conn.execute(
-        "CREATE UNIQUE INDEX IF NOT EXISTS ux_bloco_assinatura_documento_unico "
-        "ON bloco_assinatura_documentos(documento_editorial_id)"
-    )
 
 
 def _bloco_na_mesa(conn, block_id, mesa_id):
@@ -105,7 +13,6 @@ def _bloco_na_mesa(conn, block_id, mesa_id):
 def listar_blocos_assinatura(mesa_id):
     conn = create_connection()
     try:
-        _garantir_tabelas(conn)
         rows = conn.execute(
             "SELECT b.id, b.nome, b.descricao, b.criado_em, "
             "COALESCE(gerente.id, (SELECT g.id FROM usuarios g JOIN mesas gm ON gm.setor_id = g.setor_id "
@@ -131,7 +38,6 @@ def listar_blocos_assinatura(mesa_id):
 def criar_bloco_assinatura(user_id, mesa_id, nome, descricao):
     conn = create_connection()
     try:
-        _garantir_tabelas(conn)
         gerente = conn.execute(
             "SELECT u.id FROM usuarios u JOIN mesas m ON m.setor_id = u.setor_id "
             "WHERE m.id = ? AND u.nivel_acesso = ? AND u.ativo = 1 ORDER BY u.id LIMIT 1",
@@ -154,7 +60,6 @@ def criar_bloco_assinatura(user_id, mesa_id, nome, descricao):
 def obter_bloco_assinatura(mesa_id, block_id):
     conn = create_connection()
     try:
-        _garantir_tabelas(conn)
         row = conn.execute(
             "SELECT b.id, b.nome, b.descricao, "
             "COALESCE(gerente.id, (SELECT g.id FROM usuarios g JOIN mesas gm ON gm.setor_id = g.setor_id "
@@ -180,7 +85,6 @@ def obter_bloco_assinatura(mesa_id, block_id):
 def listar_documentos_bloco(mesa_id, block_id):
     conn = create_connection()
     try:
-        _garantir_tabelas(conn)
         if _bloco_na_mesa(conn, block_id, mesa_id) is None:
             return None
         rows = conn.execute(
@@ -218,7 +122,6 @@ def listar_documentos_bloco(mesa_id, block_id):
 def listar_documentos_para_bloco(mesa_id, processo_id):
     conn = create_connection()
     try:
-        _garantir_tabelas(conn)
         rows = conn.execute(
             "SELECT d.id, d.nome, d.tipo_documento, bd.bloco_id, b.nome, a.assinada_em, bd.id "
             "FROM documentos_editoriais d JOIN processos p ON p.id = d.processo_id "
@@ -240,7 +143,6 @@ def listar_documentos_para_bloco(mesa_id, processo_id):
 def adicionar_documentos_ao_bloco(user_id, mesa_id, block_id, editorial_document_ids, processo_id=None):
     conn = create_connection()
     try:
-        _garantir_tabelas(conn)
         conn.execute("BEGIN IMMEDIATE")
         block = _bloco_na_mesa(conn, block_id, mesa_id)
         if block is None:
@@ -279,7 +181,6 @@ def adicionar_documentos_ao_bloco(user_id, mesa_id, block_id, editorial_document
             [(block_id, process_id, editorial_document_id, user_id)
              for editorial_document_id, process_id, _, _ in documents]
         )
-        _garantir_tabela_historico(conn)
         process_ids = list(dict.fromkeys(process_id for _, process_id, _, _ in documents))
         operator = conn.execute("SELECT nome FROM usuarios WHERE id = ?", (user_id,)).fetchone()
         operator_name = operator[0] if operator else "Usuário"
@@ -322,7 +223,6 @@ def adicionar_documento_ao_bloco(user_id, mesa_id, block_id, editorial_document_
 def dados_documento_para_assinar(mesa_id, block_id, block_document_id):
     conn = create_connection()
     try:
-        _garantir_tabelas(conn)
         row = conn.execute(
             "SELECT bd.processo_id, bd.documento_editorial_id, d.nome, d.tipo_documento, "
             "a.assinada_em, a.confirmada, a.codigo_verificacao, a.gerente_nome, p.situacao "
@@ -348,7 +248,6 @@ def reservar_assinatura_documento(mesa_id, block_id, block_document_id, user_id,
                                   gerente_nome, assinada_em, codigo):
     conn = create_connection()
     try:
-        _garantir_tabelas(conn)
         conn.execute("BEGIN IMMEDIATE")
         entry = conn.execute(
             "SELECT bd.processo_id, bd.documento_editorial_id, p.situacao FROM bloco_assinatura_documentos bd "
@@ -392,7 +291,6 @@ def reservar_assinatura_documento(mesa_id, block_id, block_document_id, user_id,
 def cancelar_reserva_assinatura(documento_editorial_id, codigo):
     conn = create_connection()
     try:
-        _garantir_tabelas(conn)
         conn.execute(
             "DELETE FROM assinaturas_documentos_editoriais "
             "WHERE documento_editorial_id = ? AND codigo_verificacao = ? AND confirmada = 0",
@@ -406,7 +304,6 @@ def cancelar_reserva_assinatura(documento_editorial_id, codigo):
 def finalizar_assinatura_documento(documento_editorial_id, codigo):
     conn = create_connection()
     try:
-        _garantir_tabelas(conn)
         conn.execute("BEGIN IMMEDIATE")
         signature = conn.execute(
             "SELECT a.processo_id, a.gerente_id, a.gerente_nome, a.bloco_id, d.nome, b.nome, p.situacao "
@@ -427,7 +324,6 @@ def finalizar_assinatura_documento(documento_editorial_id, codigo):
             "WHERE documento_editorial_id = ? AND codigo_verificacao = ?",
             (documento_editorial_id, codigo)
         )
-        _garantir_tabela_historico(conn)
         documentos_no_bloco = conn.execute(
             "SELECT id FROM bloco_assinatura_documentos "
             "WHERE bloco_id = ? AND documento_editorial_id = ?",
@@ -484,7 +380,6 @@ def finalizar_assinatura_documento(documento_editorial_id, codigo):
 def verificar_codigo_assinatura(codigo):
     conn = create_connection()
     try:
-        _garantir_tabelas(conn)
         row = conn.execute(
             "SELECT a.gerente_nome, a.assinada_em, d.tipo_documento, b.nome, p.numero "
             "FROM assinaturas_documentos_editoriais a "
@@ -506,7 +401,6 @@ def verificar_codigo_assinatura(codigo):
 def remover_documento_do_bloco(user_id, mesa_id, block_id, block_document_id, processo_id=None):
     conn = create_connection()
     try:
-        _garantir_tabelas(conn)
         conn.execute("BEGIN IMMEDIATE")
         block = _bloco_na_mesa(conn, block_id, mesa_id)
         if block is None:
@@ -525,7 +419,6 @@ def remover_documento_do_bloco(user_id, mesa_id, block_id, block_document_id, pr
         if entry[5] == StatusProcesso.CONCLUIDO.value:
             conn.rollback()
             return "concluido"
-        _garantir_tabela_historico(conn)
         conn.execute(
             "INSERT INTO processo_historico (processo_id, usuario_id, acao, descricao) VALUES (?, ?, ?, ?)",
             (entry[1], user_id, "Documento retirado do bloco",
@@ -551,7 +444,6 @@ def remover_documento_do_bloco(user_id, mesa_id, block_id, block_document_id, pr
 def listar_marcadores_bloco(mesa_id, block_id):
     conn = create_connection()
     try:
-        _garantir_tabelas(conn)
         if _bloco_na_mesa(conn, block_id, mesa_id) is None:
             return None
         rows = conn.execute(
@@ -567,7 +459,6 @@ def listar_marcadores_bloco(mesa_id, block_id):
 def criar_marcador_bloco(user_id, mesa_id, block_id, nome, cor):
     conn = create_connection()
     try:
-        _garantir_tabelas(conn)
         if _bloco_na_mesa(conn, block_id, mesa_id) is None:
             return None
         cursor = conn.execute(
@@ -588,7 +479,6 @@ def criar_marcador_bloco(user_id, mesa_id, block_id, nome, cor):
 def excluir_marcador_bloco(mesa_id, block_id, marker_id):
     conn = create_connection()
     try:
-        _garantir_tabelas(conn)
         if _bloco_na_mesa(conn, block_id, mesa_id) is None:
             return None
         marker = conn.execute(
@@ -611,7 +501,6 @@ def excluir_marcador_bloco(mesa_id, block_id, marker_id):
 def definir_marcadores_documento_bloco(mesa_id, block_id, block_document_id, marker_ids):
     conn = create_connection()
     try:
-        _garantir_tabelas(conn)
         if _bloco_na_mesa(conn, block_id, mesa_id) is None:
             return None
         entry = conn.execute(

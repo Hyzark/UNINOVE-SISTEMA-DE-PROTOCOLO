@@ -2,109 +2,12 @@ import sqlite3
 import re
 import unicodedata
 from uuid import uuid4
-from database import create_connection, schema_ready
+from database import create_connection
 from config import TIPO_GERENTE
 from domain.process_status import StatusProcesso
 
 
-def _garantir_coluna_nivel_acesso(conn):
-    if schema_ready():
-        return
-    colunas = {coluna[1] for coluna in conn.execute("PRAGMA table_info(processos)").fetchall()}
-    if "nivel_acesso" not in colunas:
-        conn.execute("ALTER TABLE processos ADD COLUMN nivel_acesso TEXT NOT NULL DEFAULT 'restrito'")
-    if "setor_criacao_id" not in colunas:
-        conn.execute("ALTER TABLE processos ADD COLUMN setor_criacao_id INTEGER REFERENCES setores(id)")
-    if "sobrestado_ate" not in colunas:
-        conn.execute("ALTER TABLE processos ADD COLUMN sobrestado_ate TEXT")
-    if "situacao_antes_sobrestamento" not in colunas:
-        conn.execute("ALTER TABLE processos ADD COLUMN situacao_antes_sobrestamento TEXT")
-    if "sobrestado_por_id" not in colunas:
-        conn.execute("ALTER TABLE processos ADD COLUMN sobrestado_por_id INTEGER REFERENCES usuarios(id)")
-    conn.execute("UPDATE processos SET setor_criacao_id = setor_responsavel_id WHERE setor_criacao_id IS NULL")
-    conn.execute(
-        "UPDATE processos SET situacao = ? WHERE situacao = 'Processo relacionado'",
-        (StatusProcesso.EM_ANDAMENTO.value,)
-    )
-    conn.execute(
-        "UPDATE processos SET situacao_antes_sobrestamento = ? "
-        "WHERE situacao_antes_sobrestamento = 'Processo relacionado'",
-        (StatusProcesso.EM_ANDAMENTO.value,)
-    )
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS processos_acessos_exclusivos ("
-        "id INTEGER PRIMARY KEY AUTOINCREMENT, processo_id INTEGER NOT NULL, usuario_id INTEGER NOT NULL, "
-        "concedido_por_id INTEGER NOT NULL, criado_em TEXT NOT NULL DEFAULT (datetime('now')), "
-        "UNIQUE(processo_id, usuario_id), FOREIGN KEY(processo_id) REFERENCES processos(id), "
-        "FOREIGN KEY(usuario_id) REFERENCES usuarios(id), FOREIGN KEY(concedido_por_id) REFERENCES usuarios(id))"
-    )
-    conn.execute(
-        "CREATE INDEX IF NOT EXISTS ix_acessos_exclusivos_usuario "
-        "ON processos_acessos_exclusivos(usuario_id, processo_id)"
-    )
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS processos_anexados ("
-        "id INTEGER PRIMARY KEY AUTOINCREMENT, processo_principal_id INTEGER NOT NULL, "
-        "processo_anexado_id INTEGER NOT NULL UNIQUE, mesa_id INTEGER NOT NULL, usuario_id INTEGER NOT NULL, "
-        "criado_em TEXT NOT NULL DEFAULT (datetime('now')), "
-        "CHECK(processo_principal_id != processo_anexado_id), "
-        "FOREIGN KEY(processo_principal_id) REFERENCES processos(id), "
-        "FOREIGN KEY(processo_anexado_id) REFERENCES processos(id), "
-        "FOREIGN KEY(mesa_id) REFERENCES mesas(id), FOREIGN KEY(usuario_id) REFERENCES usuarios(id))"
-    )
-    conn.execute(
-        "CREATE INDEX IF NOT EXISTS ix_processos_anexados_principal "
-        "ON processos_anexados(processo_principal_id, mesa_id)"
-    )
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS processos_relacionados ("
-        "id INTEGER PRIMARY KEY AUTOINCREMENT, processo_id INTEGER NOT NULL, "
-        "processo_rel_id INTEGER NOT NULL, tipo_relacao TEXT NOT NULL DEFAULT 'relacionado', "
-        "criado_por_id INTEGER NOT NULL, criado_em TEXT NOT NULL DEFAULT (datetime('now')), "
-        "UNIQUE(processo_id, processo_rel_id), "
-        "FOREIGN KEY(processo_id) REFERENCES processos(id), "
-        "FOREIGN KEY(processo_rel_id) REFERENCES processos(id), "
-        "FOREIGN KEY(criado_por_id) REFERENCES usuarios(id))"
-    )
-    conn.execute(
-        "CREATE INDEX IF NOT EXISTS ix_processos_relacionados_base "
-        "ON processos_relacionados(processo_id, processo_rel_id)"
-    )
-    conn.commit()
-
-
-def _garantir_tabela_historico(conn):
-    if schema_ready():
-        return
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS processo_historico ("
-        "id INTEGER PRIMARY KEY AUTOINCREMENT, "
-        "processo_id INTEGER NOT NULL, usuario_id INTEGER NOT NULL, "
-        "acao TEXT NOT NULL, descricao TEXT, criado_em TEXT NOT NULL DEFAULT (datetime('now')), "
-        "FOREIGN KEY (processo_id) REFERENCES processos(id), "
-        "FOREIGN KEY (usuario_id) REFERENCES usuarios(id))"
-    )
-    colunas = {coluna[1] for coluna in conn.execute("PRAGMA table_info(historico)").fetchall()}
-    if "processo_id" not in colunas:
-        conn.execute("ALTER TABLE historico ADD COLUMN processo_id INTEGER REFERENCES processos(id)")
-    conn.commit()
-
-
-def _garantir_tabela_comentarios(conn):
-    if schema_ready():
-        return
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS processo_comentarios ("
-        "id INTEGER PRIMARY KEY AUTOINCREMENT, processo_id INTEGER NOT NULL, mesa_id INTEGER NOT NULL, "
-        "usuario_id INTEGER NOT NULL, texto TEXT NOT NULL, criado_em TEXT NOT NULL DEFAULT (datetime('now')), "
-        "FOREIGN KEY(processo_id) REFERENCES processos(id), FOREIGN KEY(mesa_id) REFERENCES mesas(id), "
-        "FOREIGN KEY(usuario_id) REFERENCES usuarios(id))"
-    )
-    conn.commit()
-
-
 def _finalizar_sobrestamentos_expirados(conn, processo_id=None, mesa_id=None, disponibilizado_usuario_id=None):
-    _garantir_tabela_historico(conn)
     filtros = [
         "p.situacao = ?",
         "p.sobrestado_ate IS NOT NULL",
@@ -154,7 +57,6 @@ def _finalizar_sobrestamentos_expirados(conn, processo_id=None, mesa_id=None, di
 def expirar_sobrestamentos_vencidos():
     conn = create_connection()
     try:
-        _garantir_coluna_nivel_acesso(conn)
         return _finalizar_sobrestamentos_expirados(conn)
     finally:
         conn.close()
@@ -163,8 +65,6 @@ def expirar_sobrestamentos_vencidos():
 def sobrestar_processo(user_id, processo_id, mesa_id, prazo_utc):
     conn = create_connection()
     try:
-        _garantir_coluna_nivel_acesso(conn)
-        _garantir_tabela_historico(conn)
         conn.execute("BEGIN IMMEDIATE")
         dados = conn.execute(
             "SELECT p.numero, p.situacao, u.nome FROM processos p "
@@ -208,8 +108,6 @@ def sobrestar_processo(user_id, processo_id, mesa_id, prazo_utc):
 def remover_sobrestamento(user_id, processo_id, mesa_id):
     conn = create_connection()
     try:
-        _garantir_coluna_nivel_acesso(conn)
-        _garantir_tabela_historico(conn)
         conn.execute("BEGIN IMMEDIATE")
         dados = conn.execute(
             "SELECT p.numero, p.situacao_antes_sobrestamento, u.nome "
@@ -251,8 +149,6 @@ def remover_sobrestamento(user_id, processo_id, mesa_id):
 def concluir_processo(user_id, processo_id, mesa_id):
     conn = create_connection()
     try:
-        _garantir_coluna_nivel_acesso(conn)
-        _garantir_tabela_historico(conn)
         conn.execute("BEGIN IMMEDIATE")
         dados = conn.execute(
             "SELECT p.numero, u.nome FROM processos p "
@@ -265,10 +161,7 @@ def concluir_processo(user_id, processo_id, mesa_id):
         if dados is None:
             conn.rollback()
             return None
-        assinatura_em_andamento = conn.execute(
-            "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'assinaturas_documentos_editoriais'"
-        ).fetchone()
-        if assinatura_em_andamento and conn.execute(
+        if conn.execute(
             "SELECT 1 FROM assinaturas_documentos_editoriais "
             "WHERE processo_id = ? AND confirmada = 0 LIMIT 1",
             (processo_id,)
@@ -443,8 +336,6 @@ def tramitar_processo(user_id, processo_id, mesa_origem_id, mesa_destino_id):
 def criar_processo(assunto, descricao, mesa_id, setor_id, user_id, nivel_acesso="restrito"):
     conn = create_connection()
     try:
-        _garantir_coluna_nivel_acesso(conn)
-        _garantir_tabela_historico(conn)
         cursor = conn.cursor()
         cursor.execute(
             "INSERT INTO processos (numero, assunto, descricao, situacao, nivel_acesso, setor_responsavel_id, setor_criacao_id, "
@@ -475,7 +366,6 @@ def criar_processo(assunto, descricao, mesa_id, setor_id, user_id, nivel_acesso=
 def listar_processos_da_mesa(user_id, mesa_id, concluidos=False):
     conn = create_connection()
     try:
-        _garantir_coluna_nivel_acesso(conn)
         _finalizar_sobrestamentos_expirados(conn, mesa_id=mesa_id)
         filtro_conclusao = "p.situacao = ?" if concluidos else "p.situacao != ?"
         return conn.execute(
@@ -503,7 +393,6 @@ def listar_processos_da_mesa(user_id, mesa_id, concluidos=False):
 def listar_processos_anexaveis(user_id, processo_id, mesa_id):
     conn = create_connection()
     try:
-        _garantir_coluna_nivel_acesso(conn)
         return conn.execute(
             "WITH RECURSIVE ancestrais(id) AS ("
             "SELECT ? UNION SELECT v.processo_principal_id FROM processos_anexados v "
@@ -525,7 +414,6 @@ def listar_processos_anexaveis(user_id, processo_id, mesa_id):
 def listar_processos_anexados(user_id, processo_id, mesa_id):
     conn = create_connection()
     try:
-        _garantir_coluna_nivel_acesso(conn)
         return conn.execute(
             "SELECT filho.id, filho.numero FROM processos_anexados v "
             "JOIN processos pai ON pai.id = v.processo_principal_id AND pai.mesa_atual_id = v.mesa_id "
@@ -542,7 +430,6 @@ def listar_processos_anexados(user_id, processo_id, mesa_id):
 def obter_vinculo_processo(user_id, processo_id, mesa_id):
     conn = create_connection()
     try:
-        _garantir_coluna_nivel_acesso(conn)
         return conn.execute(
             "SELECT pai.id, pai.numero FROM processos_anexados v "
             "JOIN processos filho ON filho.id = v.processo_anexado_id AND filho.mesa_atual_id = v.mesa_id "
@@ -559,7 +446,6 @@ def obter_vinculo_processo(user_id, processo_id, mesa_id):
 def listar_processos_relacionados(user_id, processo_id, mesa_id):
     conn = create_connection()
     try:
-        _garantir_coluna_nivel_acesso(conn)
         return conn.execute(
             "SELECT outro.id, outro.numero FROM processos_relacionados rel "
             "JOIN processos base ON base.id = rel.processo_id "
@@ -585,7 +471,6 @@ def listar_processos_relacionados(user_id, processo_id, mesa_id):
 def processo_relacionado_automaticamente(processo_id):
     conn = create_connection()
     try:
-        _garantir_coluna_nivel_acesso(conn)
         return conn.execute(
             "SELECT 1 FROM processos_relacionados WHERE processo_rel_id = ? AND tipo_relacao = 'relacionado' LIMIT 1",
             (processo_id,)
@@ -597,8 +482,6 @@ def processo_relacionado_automaticamente(processo_id):
 def criar_processo_relacionado(user_id, processo_base_id, mesa_id, assunto, descricao, nivel_acesso):
     conn = create_connection()
     try:
-        _garantir_coluna_nivel_acesso(conn)
-        _garantir_tabela_historico(conn)
         conn.execute("BEGIN IMMEDIATE")
         base = conn.execute(
             "SELECT p.numero, u.nome, m.setor_id FROM processos p "
@@ -651,8 +534,6 @@ def criar_processo_relacionado(user_id, processo_base_id, mesa_id, assunto, desc
 def anexar_processo(user_id, processo_principal_id, processo_anexado_id, mesa_id):
     conn = create_connection()
     try:
-        _garantir_coluna_nivel_acesso(conn)
-        _garantir_tabela_historico(conn)
         conn.execute("BEGIN IMMEDIATE")
         processos = conn.execute(
             "SELECT pai.numero, filho.numero, usuario.nome "
@@ -707,8 +588,6 @@ def anexar_processo(user_id, processo_principal_id, processo_anexado_id, mesa_id
 def desvincular_processo(user_id, processo_anexado_id, mesa_id):
     conn = create_connection()
     try:
-        _garantir_coluna_nivel_acesso(conn)
-        _garantir_tabela_historico(conn)
         conn.execute("BEGIN IMMEDIATE")
         vinculo = conn.execute(
             "SELECT v.id, v.processo_principal_id, pai.numero, filho.numero, usuario.nome "
@@ -748,7 +627,6 @@ def desvincular_processo(user_id, processo_anexado_id, mesa_id):
 def listar_processos_disponibilizados(user_id):
     conn = create_connection()
     try:
-        _garantir_coluna_nivel_acesso(conn)
         _finalizar_sobrestamentos_expirados(conn, disponibilizado_usuario_id=user_id)
         return conn.execute(
             "SELECT p.id, p.numero, p.assunto, p.situacao, p.criado_em, p.atualizado_em, m.nome, p.sobrestado_ate "
@@ -769,7 +647,6 @@ def listar_processos_disponibilizados(user_id):
 def buscar_processos_setor(user_id, termo, mesa_id=None):
     conn = create_connection()
     try:
-        _garantir_coluna_nivel_acesso(conn)
         conn.create_function("normalizar_busca", 1, _normalizar_termo)
         return conn.execute(
             "SELECT p.id, p.numero, p.assunto, p.situacao, p.atualizado_em, m.nome, autor.nome "
@@ -801,8 +678,6 @@ def _normalizar_termo(valor):
 def obter_processo(user_id, processo_id, mesa_id=None):
     conn = create_connection()
     try:
-        _garantir_coluna_nivel_acesso(conn)
-        _garantir_tabela_historico(conn)
         processo = conn.execute(
             "SELECT p.id, p.numero, p.assunto, p.descricao, p.situacao, p.criado_em, "
             "p.atualizado_em, criador.id, criador.nome, s.nome, m.id, m.nome, p.nivel_acesso, "
@@ -857,14 +732,11 @@ def obter_processo(user_id, processo_id, mesa_id=None):
             _normalizar_descricao_historico(evento, nomes_mesas)
             for evento in historico
         ]
-        _garantir_tabela_documentos_editoriais(conn)
         documentos = conn.execute(
             "SELECT d.id, d.nome, d.tipo, d.tamanho_bytes, d.criado_em, u.nome, d.enviado_por_id, "
             "de.id, de.criado_por_id, "
-            + ("EXISTS(SELECT 1 FROM assinaturas_documentos_editoriais a "
-               "WHERE a.documento_editorial_id = de.id AND a.confirmada = 1) "
-               if conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'assinaturas_documentos_editoriais'").fetchone()
-               else "0 ")
+            "EXISTS(SELECT 1 FROM assinaturas_documentos_editoriais a "
+            "WHERE a.documento_editorial_id = de.id AND a.confirmada = 1) "
             + "FROM documentos d JOIN usuarios u ON u.id = d.enviado_por_id "
             "LEFT JOIN documentos_editoriais de ON de.processo_id = d.processo_id AND (de.pdf_documento_id = d.id "
             "OR (de.pdf_documento_id IS NULL AND d.nome = de.nome || '.pdf' AND d.tipo = 'application/pdf')) "
@@ -877,10 +749,8 @@ def obter_processo(user_id, processo_id, mesa_id=None):
             "AND doc.nome = d.nome || '.pdf' AND doc.tipo = 'application/pdf' "
             "ORDER BY doc.id DESC LIMIT 1)), d.tipo_documento "
             ", d.criado_por_id, "
-            + ("EXISTS(SELECT 1 FROM assinaturas_documentos_editoriais a "
-               "WHERE a.documento_editorial_id = d.id AND a.confirmada = 1) "
-               if conn.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'assinaturas_documentos_editoriais'").fetchone()
-               else "0 ")
+            "EXISTS(SELECT 1 FROM assinaturas_documentos_editoriais a "
+            "WHERE a.documento_editorial_id = d.id AND a.confirmada = 1) "
             + "AS assinada "
             "FROM documentos_editoriais d "
             "WHERE d.processo_id = ? ORDER BY d.atualizado_em DESC, d.id DESC", (processo_id,)
@@ -902,8 +772,6 @@ def obter_numero_processo(processo_id):
 def listar_comentarios_processo(user_id, processo_id, mesa_id):
     conn = create_connection()
     try:
-        _garantir_coluna_nivel_acesso(conn)
-        _garantir_tabela_comentarios(conn)
         mesa_atual = conn.execute(
             "SELECT p.mesa_atual_id FROM processos p "
             "JOIN mesas m ON m.id = p.mesa_atual_id AND m.id = ? AND m.ativa = 1 "
@@ -926,8 +794,6 @@ def listar_comentarios_processo(user_id, processo_id, mesa_id):
 def adicionar_comentario_processo(user_id, processo_id, mesa_id, texto):
     conn = create_connection()
     try:
-        _garantir_coluna_nivel_acesso(conn)
-        _garantir_tabela_comentarios(conn)
         mesa_atual = conn.execute(
             "SELECT p.mesa_atual_id FROM processos p "
             "JOIN mesas m ON m.id = p.mesa_atual_id AND m.id = ? AND m.ativa = 1 "
@@ -953,7 +819,6 @@ def adicionar_comentario_processo(user_id, processo_id, mesa_id, texto):
 def atualizar_situacao_processo(user_id, processo_id, situacao, mesa_id=None):
     conn = create_connection()
     try:
-        _garantir_tabela_historico(conn)
         cursor = conn.cursor()
         cursor.execute(
             "SELECT p.situacao, operador.nome FROM processos p "
@@ -991,8 +856,6 @@ def atualizar_situacao_processo(user_id, processo_id, situacao, mesa_id=None):
 def atualizar_nivel_acesso_processo(user_id, processo_id, mesa_id, nivel_acesso):
     conn = create_connection()
     try:
-        _garantir_coluna_nivel_acesso(conn)
-        _garantir_tabela_historico(conn)
         cursor = conn.cursor()
         cursor.execute(
             "SELECT p.nivel_acesso, operador.nome FROM processos p "
@@ -1031,7 +894,6 @@ def atualizar_nivel_acesso_processo(user_id, processo_id, mesa_id, nivel_acesso)
 def listar_usuarios_para_acesso_exclusivo(processo_id, user_id, campo, termo):
     conn = create_connection()
     try:
-        _garantir_coluna_nivel_acesso(conn)
         coluna = "u.email" if campo == "email" else "u.nome"
         return conn.execute(
             "SELECT u.id, u.nome, u.email, u.cargo, u.nivel_acesso, s.nome "
@@ -1049,7 +911,6 @@ def listar_usuarios_para_acesso_exclusivo(processo_id, user_id, campo, termo):
 def listar_acessos_exclusivos(processo_id):
     conn = create_connection()
     try:
-        _garantir_coluna_nivel_acesso(conn)
         rows = conn.execute(
             "SELECT u.id, u.nome, u.email, u.cargo, u.nivel_acesso, s.nome, a.criado_em "
             "FROM processos_acessos_exclusivos a JOIN usuarios u ON u.id = a.usuario_id "
@@ -1065,8 +926,6 @@ def listar_acessos_exclusivos(processo_id):
 def conceder_acesso_exclusivo(user_id, processo_id, mesa_id, usuario_id):
     conn = create_connection()
     try:
-        _garantir_coluna_nivel_acesso(conn)
-        _garantir_tabela_historico(conn)
         conn.execute("BEGIN")
         mesa = conn.execute(
             "SELECT p.numero, usuario.nome, destinatario.nome, destinatario.email, destinatario.setor_id "
@@ -1106,8 +965,6 @@ def conceder_acesso_exclusivo(user_id, processo_id, mesa_id, usuario_id):
 def revogar_acesso_exclusivo(user_id, processo_id, mesa_id, usuario_id):
     conn = create_connection()
     try:
-        _garantir_coluna_nivel_acesso(conn)
-        _garantir_tabela_historico(conn)
         conn.execute("BEGIN")
         processo = conn.execute(
             "SELECT usuario.nome, concedido.nome, concedido.email FROM processos p "
@@ -1161,7 +1018,6 @@ from repositories.processos_documentos_repository import (
     obter_documento,
     atualizar_documento,
     remover_documento,
-    _garantir_tabela_documentos_editoriais,
     listar_documentos_editoriais,
     obter_documento_editorial,
     permissao_edicao_documento_editorial,

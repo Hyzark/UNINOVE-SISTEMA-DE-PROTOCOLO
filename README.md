@@ -63,7 +63,7 @@ python repositories/add_admin.py
 uvicorn main:app --reload
 ```
 
-`repository.py` cria as tabelas base. `repositories/add_admin.py` solicita os dados do primeiro setor e administrador; o e-mail deve usar `@admin.sp.gov.br` e a senha 12345. Depois de entrar no sistema, crie a primeira mesa pela opção de criar mesa.
+`repository.py` executa as migrações pendentes e prepara o esquema inicial. `repositories/add_admin.py` solicita os dados do primeiro setor e administrador; o e-mail deve usar `@admin.sp.gov.br` e a senha 12345. Depois de entrar no sistema, crie a primeira mesa pela opção de criar mesa.
 
 Ao iniciar o servidor, `migrations.py` aplica as atualizações de esquema pendentes e registra as versões em `schema_migrations`. O banco `banco.db` é SQLite e o servidor deve ser iniciado a partir da raiz do projeto.
 
@@ -80,14 +80,15 @@ A limpeza do banco não apaga arquivos já gravados nas pastas `uploads/`. Arqui
 
 - `main.py`: configuração do FastAPI, rotas, migrações no início e monitoramento de sobrestamentos vencidos.
 - `database.py` e `migrations.py`: conexões SQLite e controle de versões do esquema.
-- `repository.py` define a criação idempotente do esquema completo (tabelas, chaves estrangeiras e índices); `repositories/add_admin.py` cadastra o primeiro administrador.
+- `repository.py` inicializa o banco executando as migrações; `schema.py` define o esquema inicial e `repositories/add_admin.py` cadastra o primeiro administrador.
+- O [diagrama ER do banco](docs/diagrama-banco.md) mostra as tabelas e relações do esquema atual.
 - `routes/`: endpoints HTTP e validação das requisições. `processos_common.py` reúne utilitários compartilhados e `processos_preview.py` atende prévias de anexos.
 - `services/`: regras de aplicação, autenticação, arquivos, documentos editoriais e geração de PDF.
 - `repositories/`: consultas e gravações no SQLite. `processos_documentos_repository.py` concentra anexos e documentos editoriais.
 - `domain/process_status.py`: valores de status usados no backend. A interface mantém os rótulos correspondentes em `protocolo-digital/js/process-status.js`.
 - `protocolo-digital/`: interface HTML, CSS e JavaScript. `uploads/`: arquivos enviados e PDFs gerados.
 
-Para uma nova alteração no esquema, adicione uma nova versão incremental em `migrations.py`; não reutilize nem edite uma migração já aplicada em bancos existentes.
+Para uma alteração no esquema, adicione uma nova versão incremental em `migrations.py`; mantenha `repositories/` focada em consultas e gravações, sem criação de tabelas.
 
 ## Rotas principais
 

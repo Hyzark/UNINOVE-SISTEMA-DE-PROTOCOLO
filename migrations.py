@@ -1,27 +1,11 @@
 """Migrações incrementais do esquema SQLite usado pela aplicação."""
 
-from database import create_connection, set_schema_ready
+from database import create_connection
+from schema import criar_esquema
 
 
-def _migrar_esquema_legado(conn):
-    # Reaproveita as conversões já existentes para preservar dados de versões antigas.
-    from repositories.auditoria_repository import _garantir_historico_cadastros
-    from repositories.blocos_assinatura_repository import _garantir_tabelas as garantir_blocos
-    from repositories.marcadores_repository import _garantir_tabelas as garantir_marcadores
-    from repositories.processos_repository import (
-        _garantir_coluna_nivel_acesso,
-        _garantir_tabela_documentos_editoriais,
-        _garantir_tabela_historico,
-        _garantir_tabela_comentarios,
-    )
-
-    _garantir_coluna_nivel_acesso(conn)
-    _garantir_tabela_historico(conn)
-    _garantir_tabela_comentarios(conn)
-    _garantir_tabela_documentos_editoriais(conn)
-    garantir_marcadores(conn)
-    garantir_blocos(conn)
-    _garantir_historico_cadastros(conn)
+def _criar_esquema_inicial(conn):
+    criar_esquema(conn)
 
 
 def _migrar_primeiro_login(conn):
@@ -32,7 +16,7 @@ def _migrar_primeiro_login(conn):
         conn.execute("ALTER TABLE usuarios ADD COLUMN primeiro_login_em TEXT")
 
 
-MIGRATIONS = ((1, _migrar_esquema_legado), (2, _migrar_primeiro_login))
+MIGRATIONS = ((1, _criar_esquema_inicial), (2, _migrar_primeiro_login))
 LATEST_VERSION = max((version for version, _ in MIGRATIONS), default=0)
 
 
@@ -51,10 +35,8 @@ def run_migrations():
             conn.execute("INSERT INTO schema_migrations(version) VALUES (?)", (version,))
             conn.commit()
             current = version
-        set_schema_ready(True)
         return current, LATEST_VERSION
     except Exception:
-        set_schema_ready(False)
         conn.rollback()
         raise
     finally:

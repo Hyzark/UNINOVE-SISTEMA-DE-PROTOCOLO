@@ -1,210 +1,6 @@
 import sqlite3
-import threading
 
-from database import create_connection, schema_ready
-
-_SCHEMA_LOCK = threading.Lock()
-
-def _garantir_tabelas(conn):
-    if schema_ready():
-        return
-    with _SCHEMA_LOCK:
-        _garantir_tabelas_sem_lock(conn)
-
-
-def _garantir_tabelas_sem_lock(conn):
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS marcadores ("
-        "id INTEGER PRIMARY KEY AUTOINCREMENT, mesa_id INTEGER NOT NULL, "
-        "nome TEXT NOT NULL, cor TEXT NOT NULL DEFAULT '#888888', "
-        "UNIQUE(mesa_id, nome), "
-        "FOREIGN KEY(mesa_id) REFERENCES mesas(id))"
-    )
-    columns = {column[1] for column in conn.execute("PRAGMA table_info(marcadores)")}
-    if "icone" not in columns:
-        conn.execute("ALTER TABLE marcadores ADD COLUMN icone TEXT NOT NULL DEFAULT '📌'")
-    if "descricao" not in columns:
-        conn.execute("ALTER TABLE marcadores ADD COLUMN descricao TEXT NOT NULL DEFAULT ''")
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS processo_marcadores ("
-        "id INTEGER PRIMARY KEY AUTOINCREMENT, processo_id INTEGER NOT NULL, "
-        "marcador_id INTEGER NOT NULL, UNIQUE(processo_id, marcador_id), "
-        "FOREIGN KEY(processo_id) REFERENCES processos(id) ON DELETE CASCADE, "
-        "FOREIGN KEY(marcador_id) REFERENCES marcadores(id) ON DELETE CASCADE)"
-    )
-    conn.execute(
-        "CREATE TABLE IF NOT EXISTS marcadores_historico ("
-        "id INTEGER PRIMARY KEY AUTOINCREMENT, usuario_id INTEGER NOT NULL, "
-        "setor_id INTEGER NOT NULL, mesa_id INTEGER, processo_id INTEGER, acao TEXT NOT NULL, "
-        "descricao TEXT NOT NULL, criado_em TEXT NOT NULL DEFAULT (datetime('now')), "
-        "FOREIGN KEY(usuario_id) REFERENCES usuarios(id), "
-        "FOREIGN KEY(mesa_id) REFERENCES mesas(id), "
-        "FOREIGN KEY(processo_id) REFERENCES processos(id))"
-    )
-
-    if "mesa_id" not in {column[1] for column in conn.execute("PRAGMA table_info(marcadores)")}:
-        _migrar_marcadores_por_mesa(conn)
-    if "mesa_id" not in {column[1] for column in conn.execute("PRAGMA table_info(marcadores_historico)")}:
-        _migrar_historico_por_mesa(conn)
-
-
-def _migrar_marcadores_por_mesa(conn):
-    conn.commit()
-    conn.execute("PRAGMA foreign_keys = OFF")
-    try:
-        conn.execute("BEGIN IMMEDIATE")
-        if "mesa_id" in {column[1] for column in conn.execute("PRAGMA table_info(marcadores)")}:
-            conn.rollback()
-            return
-        mesas = conn.execute("SELECT id, setor_id FROM mesas ORDER BY id").fetchall()
-        if not mesas:
-            conn.rollback()
-            return
-        markers = conn.execute("SELECT id, nome, cor, icone, descricao FROM marcadores ORDER BY id").fetchall()
-        links = conn.execute(
-            "SELECT pm.id, pm.processo_id, pm.marcador_id, p.mesa_atual_id, p.setor_responsavel_id "
-            "FROM processo_marcadores pm JOIN processos p ON p.id = pm.processo_id ORDER BY pm.id"
-        ).fetchall()
-        legacy_events = conn.execute(
-            "SELECT setor_id, processo_id, acao, descricao FROM marcadores_historico"
-        ).fetchall()
-        process_mesas = dict(conn.execute("SELECT id, mesa_atual_id FROM processos").fetchall())
-        mesas_by_sector = {}
-        for mesa_id, sector_id in mesas:
-            mesas_by_sector.setdefault(sector_id, []).append(mesa_id)
-
-        targets = {marker[0]: set() for marker in markers}
-        link_mesas = {}
-        for link_id, process_id, marker_id, mesa_id, sector_id in links:
-            if mesa_id is None:
-                sector_mesas = mesas_by_sector.get(sector_id, [])
-                mesa_id = sector_mesas[0] if sector_mesas else mesas[0][0]
-            link_mesas[link_id] = mesa_id
-            targets.setdefault(marker_id, set()).add(mesa_id)
-        for marker_id, name, _, _, _ in markers:
-            marker_prefix = f"Marcador “{name}”"
-            for _, process_id, action, detail in legacy_events:
-                if action not in ("Marcador aplicado", "Marcador removido") or marker_prefix not in (detail or ""):
-                    continue
-                linked_mesa = process_mesas.get(process_id) if process_id is not None else None
-                if linked_mesa is not None:
-                    targets[marker_id].add(linked_mesa)
-            if targets[marker_id]:
-                continue
-            for sector_id, process_id, _, detail in legacy_events:
-                if marker_prefix in (detail or ""):
-                    process_mesa = process_mesas.get(process_id) if process_id is not None else None
-                    sector_mesas = mesas_by_sector.get(sector_id, [])
-                    if process_mesa is not None:
-                        targets[marker_id].add(process_mesa)
-                    elif sector_mesas:
-                        targets[marker_id].add(sector_mesas[0])
-            if not targets[marker_id]:
-                targets[marker_id].add(mesas[0][0])
-
-        conn.execute(
-            "CREATE TABLE marcadores_por_mesa_new ("
-            "id INTEGER PRIMARY KEY AUTOINCREMENT, mesa_id INTEGER NOT NULL, "
-            "nome TEXT NOT NULL, cor TEXT NOT NULL DEFAULT '#888888', "
-            "icone TEXT NOT NULL DEFAULT '📌', descricao TEXT NOT NULL DEFAULT '', "
-            "UNIQUE(mesa_id, nome), "
-            "FOREIGN KEY(mesa_id) REFERENCES mesas(id))"
-        )
-        marker_map = {}
-        next_marker_id = max((marker[0] for marker in markers), default=0) + 1
-        for marker_id, name, color, icon, description in markers:
-            for index, mesa_id in enumerate(sorted(targets[marker_id])):
-                new_id = marker_id if index == 0 else next_marker_id
-                if index:
-                    next_marker_id += 1
-                conn.execute(
-                    "INSERT INTO marcadores_por_mesa_new "
-                    "(id, mesa_id, nome, cor, icone, descricao) VALUES (?, ?, ?, ?, ?, ?)",
-                    (new_id, mesa_id, name, color, icon, description),
-                )
-                marker_map[(marker_id, mesa_id)] = new_id
-
-        conn.execute(
-            "CREATE TABLE processo_marcadores_por_mesa_new ("
-            "id INTEGER PRIMARY KEY AUTOINCREMENT, processo_id INTEGER NOT NULL, "
-            "marcador_id INTEGER NOT NULL, UNIQUE(processo_id, marcador_id), "
-            "FOREIGN KEY(processo_id) REFERENCES processos(id) ON DELETE CASCADE, "
-            "FOREIGN KEY(marcador_id) REFERENCES marcadores(id) ON DELETE CASCADE)"
-        )
-        for link_id, process_id, marker_id, _, _ in links:
-            new_marker_id = marker_map.get((marker_id, link_mesas[link_id]))
-            if new_marker_id is not None:
-                conn.execute(
-                    "INSERT INTO processo_marcadores_por_mesa_new "
-                    "(id, processo_id, marcador_id) VALUES (?, ?, ?)",
-                    (link_id, process_id, new_marker_id),
-                )
-
-        conn.execute("DROP TABLE processo_marcadores")
-        conn.execute("DROP TABLE marcadores")
-        conn.execute("ALTER TABLE marcadores_por_mesa_new RENAME TO marcadores")
-        conn.execute("ALTER TABLE processo_marcadores_por_mesa_new RENAME TO processo_marcadores")
-        conn.execute("CREATE INDEX IF NOT EXISTS ix_marcadores_mesa ON marcadores(mesa_id)")
-        conn.commit()
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.execute("PRAGMA foreign_keys = ON")
-
-
-def _migrar_historico_por_mesa(conn):
-    conn.commit()
-    conn.execute("PRAGMA foreign_keys = OFF")
-    try:
-        conn.execute("BEGIN IMMEDIATE")
-        if "mesa_id" in {column[1] for column in conn.execute("PRAGMA table_info(marcadores_historico)")}:
-            conn.rollback()
-            return
-        mesas = conn.execute("SELECT id, setor_id FROM mesas ORDER BY id").fetchall()
-        mesas_by_sector = {}
-        for mesa_id, sector_id in mesas:
-            mesas_by_sector.setdefault(sector_id, []).append(mesa_id)
-        history = conn.execute(
-            "SELECT id, usuario_id, setor_id, processo_id, acao, descricao, criado_em "
-            "FROM marcadores_historico ORDER BY id"
-        ).fetchall()
-        process_mesas = dict(conn.execute("SELECT id, mesa_atual_id FROM processos").fetchall())
-        conn.execute(
-            "CREATE TABLE marcadores_historico_por_mesa_new ("
-            "id INTEGER PRIMARY KEY AUTOINCREMENT, usuario_id INTEGER NOT NULL, "
-            "setor_id INTEGER NOT NULL, mesa_id INTEGER, processo_id INTEGER, "
-            "acao TEXT NOT NULL, descricao TEXT NOT NULL, "
-            "criado_em TEXT NOT NULL DEFAULT (datetime('now')), "
-            "FOREIGN KEY(usuario_id) REFERENCES usuarios(id), "
-            "FOREIGN KEY(mesa_id) REFERENCES mesas(id), "
-            "FOREIGN KEY(processo_id) REFERENCES processos(id))"
-        )
-        next_id = max((event[0] for event in history), default=0) + 1
-        for event_id, user_id, sector_id, process_id, action, detail, created_at in history:
-            process_mesa = process_mesas.get(process_id) if process_id is not None else None
-            sector_mesas = mesas_by_sector.get(sector_id, [])
-            event_mesas = [process_mesa] if process_mesa is not None else sector_mesas[:1]
-            if not event_mesas:
-                event_mesas = [None]
-            for index, mesa_id in enumerate(event_mesas):
-                new_id = event_id if index == 0 else next_id
-                if index:
-                    next_id += 1
-                conn.execute(
-                    "INSERT INTO marcadores_historico_por_mesa_new "
-                    "(id, usuario_id, setor_id, mesa_id, processo_id, acao, descricao, criado_em) "
-                    "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-                    (new_id, user_id, sector_id, mesa_id, process_id, action, detail, created_at),
-                )
-        conn.execute("DROP TABLE marcadores_historico")
-        conn.execute("ALTER TABLE marcadores_historico_por_mesa_new RENAME TO marcadores_historico")
-        conn.commit()
-    except Exception:
-        conn.rollback()
-        raise
-    finally:
-        conn.execute("PRAGMA foreign_keys = ON")
+from database import create_connection
 
 
 def _record(conn, user_id, sector_id, mesa_id, action, detail, process_id=None):
@@ -218,7 +14,6 @@ def _record(conn, user_id, sector_id, mesa_id, action, detail, process_id=None):
 def listar_marcadores(mesa_id):
     conn = create_connection()
     try:
-        _garantir_tabelas(conn)
         conn.commit()
         rows = conn.execute(
             "SELECT id, nome, icone, cor, descricao FROM marcadores "
@@ -232,7 +27,6 @@ def listar_marcadores(mesa_id):
 def salvar_marcador(user_id, sector_id, mesa_id, name, icon, color, description, marker_id=None):
     conn = create_connection()
     try:
-        _garantir_tabelas(conn)
         duplicate = conn.execute(
             "SELECT id FROM marcadores WHERE mesa_id = ? AND nome = ? COLLATE NOCASE "
             "AND id != COALESCE(?, -1)",
@@ -274,7 +68,6 @@ def salvar_marcador(user_id, sector_id, mesa_id, name, icon, color, description,
 def excluir_marcador(user_id, sector_id, mesa_id, marker_id):
     conn = create_connection()
     try:
-        _garantir_tabelas(conn)
         marker = conn.execute(
             "SELECT nome FROM marcadores WHERE id = ? AND mesa_id = ?", (marker_id, mesa_id)
         ).fetchone()
@@ -303,7 +96,6 @@ def excluir_marcador(user_id, sector_id, mesa_id, marker_id):
 def listar_processos_marcadores(user_id, mesa_id):
     conn = create_connection()
     try:
-        _garantir_tabelas(conn)
         conn.commit()
         rows = conn.execute(
             "SELECT p.id, p.numero, p.assunto, p.situacao FROM processos p "
@@ -330,7 +122,6 @@ def listar_marcadores_dos_processos(process_ids):
         return {}
     conn = create_connection()
     try:
-        _garantir_tabelas(conn)
         rows = conn.execute(
             f"SELECT pm.processo_id, m.id, m.nome, m.cor FROM processo_marcadores pm "
             f"JOIN marcadores m ON m.id = pm.marcador_id "
@@ -354,7 +145,6 @@ def _markers(rows):
 def atualizar_marcadores_processo(user_id, sector_id, process_id, marker_ids):
     conn = create_connection()
     try:
-        _garantir_tabelas(conn)
         process = conn.execute(
             "SELECT numero, mesa_atual_id FROM processos WHERE id = ? AND setor_responsavel_id = ?",
             (process_id, sector_id),
@@ -406,7 +196,6 @@ def atualizar_marcadores_processo(user_id, sector_id, process_id, marker_ids):
 def listar_historico_marcadores(user_id, mesa_id):
     conn = create_connection()
     try:
-        _garantir_tabelas(conn)
         conn.commit()
         return conn.execute(
             "SELECT h.criado_em, h.acao, h.descricao, u.nome, p.numero "
@@ -423,7 +212,6 @@ def listar_historico_marcadores(user_id, mesa_id):
 def listar_marcadores_processo(user_id, process_id):
     conn = create_connection()
     try:
-        _garantir_tabelas(conn)
         process = conn.execute(
             "SELECT p.mesa_atual_id FROM processos p JOIN usuarios u "
             "ON u.id = ? AND u.setor_id = p.setor_responsavel_id "
