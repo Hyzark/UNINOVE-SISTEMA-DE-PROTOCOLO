@@ -1,3 +1,7 @@
+import { bindPasswordVisibility } from "./password-visibility.js?v=password-visibility-1";
+
+bindPasswordVisibility(document);
+
 const form = document.getElementById("login-form");
 const message = document.getElementById("login-message");
 

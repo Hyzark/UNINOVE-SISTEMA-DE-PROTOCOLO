@@ -1,6 +1,6 @@
 /* Ponto de entrada dos estilos. A ordem dos imports importa. */
 @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
-@import url('base.css');
+@import url('base.css?v=password-visibility-1');
 @import url('layout.css');
 @import url('components.css?v=process-transferred-1');
 /* Estilos de cada tela */
@@ -16,5 +16,17 @@
 /* Por último: responsivo e tema escuro */
 @import url('responsive.css');
 @import url('dark-theme.css?v=completion-feature-1');
+
+/* Padroniza as setas dos seletores sem alterar os filtros da lista. */
+select:not(.status-filter-dropdown select):not(.signature-block-marker-filter select){
+  appearance:none;-webkit-appearance:none;
+  padding-right:36px;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%238e97a8' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;
+  background-repeat:no-repeat!important;
+  background-position:right 16px center!important;
+}
+:root[data-theme="dark"] select:not(.status-filter-dropdown select):not(.signature-block-marker-filter select){
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='m1 1 5 5 5-5' fill='none' stroke='%23aab5ad' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;
+}
 
 

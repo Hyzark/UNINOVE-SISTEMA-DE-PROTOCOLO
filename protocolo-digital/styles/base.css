@@ -7,3 +7,7 @@ button{cursor:pointer}
 h1,h2,h3,p{margin-top:0}
 h1{font:800 calc(26px * var(--fs)) Manrope,sans-serif;letter-spacing:-.8px;margin:0 0 6px}
 :focus-visible{outline:2px solid #218c69;outline-offset:2px}
+.password-input{position:relative;display:block;width:100%}
+.password-input input{width:100%;padding-right:48px}
+.password-visibility-toggle,.password-visibility-toggle:hover,.password-visibility-toggle:active{position:absolute;right:8px;top:calc(50% + 4px);display:grid;width:24px;height:24px;place-items:center;transform:translateY(-50%);padding:3px;border:0;border-radius:0;background:transparent;color:var(--muted);line-height:1;box-shadow:none;z-index:1}
+.password-visibility-toggle svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}

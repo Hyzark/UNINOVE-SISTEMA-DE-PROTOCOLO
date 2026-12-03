@@ -1,7 +1,9 @@
 import { state } from "../state.js";
 import { api, jsonOptions, showToast } from "../api.js?v=password-policy-1";
+import { bindPasswordVisibility } from "../password-visibility.js?v=password-visibility-1";
 
 export function init(root) {
+  bindPasswordVisibility(root);
   const user = state.user;
   if (!user) return;
   root.querySelector("#profile-name").textContent = user.nome || "—";

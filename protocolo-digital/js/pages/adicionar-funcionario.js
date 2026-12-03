@@ -1,7 +1,9 @@
 import { api, jsonOptions, showToast } from "../api.js?v=password-policy-1";
 import { bindAdminHistory } from "../admin-history.js";
+import { bindPasswordVisibility } from "../password-visibility.js?v=password-visibility-1";
 
 export async function init(root, ctx) {
+  bindPasswordVisibility(root);
   const form = root.querySelector("#employee-form");
   const sectorSelect = form.elements.setor_id;
   bindAdminHistory(root.querySelector("#consult-employee-history"), root.querySelector("#employee-history"), "/usuarios/historico", "Nenhum funcionário ou gerente foi cadastrado pelo sistema ainda.");

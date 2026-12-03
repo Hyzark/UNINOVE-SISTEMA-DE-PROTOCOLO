@@ -1,4 +1,4 @@
-export const state = { user: null, mesas: [], mesa: null, searchResults: [], searchTerm: "" };
+export const state = { user: null, mesas: [], mesa: null, searchResults: [], searchResultsTerm: "", searchTerm: "" };
 export const CREATE_MESA_VALUE = "__create_mesa__";
 
 export function refreshMesaSelect(selectedId = state.mesa?.id) {

@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Entrar · Gerenciamento de Processos</title>
-    <link rel="stylesheet" href="/protocolo/styles/main.css">
+    <link rel="stylesheet" href="/protocolo/styles/main.css?v=password-visibility-1">
     <script>
       try {
         const settings = JSON.parse(localStorage.getItem("pd-settings"));
@@ -35,12 +35,15 @@
           </label>
           <label class="form-field">
             Senha
-            <input name="senha" type="password" autocomplete="current-password" required>
+            <span class="password-input">
+              <input name="senha" type="password" autocomplete="current-password" required>
+              <button class="password-visibility-toggle" type="button" data-password-toggle aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg></button>
+            </span>
           </label>
           <button class="primary-button" type="submit">Entrar</button>
         </form>
       </section>
     </main>
-    <script type="module" src="/protocolo/js/login.js?v=password-policy-1"></script>
+    <script type="module" src="/protocolo/js/login.js?v=password-visibility-1"></script>
   </body>
 </html>

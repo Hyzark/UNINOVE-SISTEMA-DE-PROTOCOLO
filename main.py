@@ -58,6 +58,7 @@ def pagina_login(request: Request):
     return FileResponse(BASE_DIR / "protocolo-digital" / "templates" / "login.html")
 
 @app.get("/sistema", include_in_schema=False)
+@app.get("/sistema/{path:path}", include_in_schema=False)
 def pagina_sistema(request: Request):
     if request.session.get("user_id") is None:
         return RedirectResponse(url="/", status_code=303)

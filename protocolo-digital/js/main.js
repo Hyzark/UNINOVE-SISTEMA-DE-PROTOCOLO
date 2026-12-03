@@ -1,8 +1,12 @@
 import { api, showToast } from "./api.js?v=password-policy-1";
 import { settings, applySettings } from "./settings.js";
-import { abrirPagina } from "./router.js?v=password-policy-1";
+import { abrirPagina, abrirRotaAtual } from "./router.js?v=routes-1";
 import { loadProcesses, selectMesa } from "./processes.js";
 import { state, CREATE_MESA_VALUE, refreshMesaSelect } from "./state.js";
+
+window.addEventListener("popstate", () => {
+  abrirRotaAtual().catch(error => showToast(error.message));
+});
 
 document.querySelectorAll(".menu-item").forEach(item => item.addEventListener("click", event => {
   event.preventDefault();
@@ -65,6 +69,7 @@ document.getElementById("search-form").addEventListener("submit", async event =>
     else {
       state.searchTerm = document.getElementById("global-search").value.trim();
       state.searchResults = matches;
+      state.searchResultsTerm = term;
       abrirPagina("resultados-busca");
     }
   } catch (error) { showToast(error.message); }
@@ -90,7 +95,7 @@ async function start() {
     refreshMesaSelect();
     if (!state.mesas.length) {
       if (state.user.perfil === "admin") {
-        await abrirPagina("inicio");
+        await abrirRotaAtual();
         mostrarAvisoPrimeiroLogin();
         return;
       }
@@ -103,7 +108,7 @@ async function start() {
     state.mesa = await selectMesa(chosen.id);
     refreshMesaSelect(chosen.id);
     await loadProcesses(chosen.id);
-    await abrirPagina("inicio");
+    await abrirRotaAtual();
     mostrarAvisoPrimeiroLogin();
   } catch (error) {
     if (error.message) showToast(error.message);
