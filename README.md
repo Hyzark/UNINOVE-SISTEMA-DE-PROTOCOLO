@@ -59,7 +59,7 @@ python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install -r requirements.txt
 python repository.py
-python repositories/add_admin.py
+python repositories/add_admin.py (caso não tenha criado o administrador)
 uvicorn main:app --reload
 ```
 
